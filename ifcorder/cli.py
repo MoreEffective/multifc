@@ -24,7 +24,7 @@ ACTIONS = ("sow", "reap")
 SUPPORTED_FORMATS = ("vasp",)
 DEFAULT_FORMAT = "vasp"
 
-USAGE = """ifcorder sow|reap -n 2|3|4 na nb nc cutoff[nm/-integer] [--format vasp]
+USAGE = """ifcorder sow|reap -n 2|3|4 na nb nc cutoff[nm/-integer] [--format vasp] [--grouping N]
 
   The order of the force constants is selected with -n/--order:
 
@@ -33,6 +33,7 @@ USAGE = """ifcorder sow|reap -n 2|3|4 na nb nc cutoff[nm/-integer] [--format vas
     ifcorder sow  -n 3 6 6 6 -13            third-order force constants
     ifcorder reap -n 3 6 6 6 -13 < filelist
     ifcorder sow  -n 4 6 6 6 -2             fourth-order force constants
+    ifcorder reap -n 4 6 6 6 -2 --grouping 2 < filelist
 
   cutoff may be a distance in nm or, if negative, minus the index of the
   neighbor shell whose radius should be used automatically.
@@ -40,6 +41,13 @@ USAGE = """ifcorder sow|reap -n 2|3|4 na nb nc cutoff[nm/-integer] [--format vas
   --format selects the DFT code whose output is read; it defaults to
   "vasp", which reads POSCAR and vasprun.xml.  It may be given either
   before or after the action.
+
+  --grouping N (reap only) sets how many leading atom indices the
+  translational sum rule holds fixed; the remaining order - N indices
+  are summed.  It defaults to order - 1, the complete acoustic sum rule.
+  --grouping 2 restores the grouping of the original thirdorder and
+  fourthorder programs; for fourth order that is only a double
+  contraction of the complete rule.
 
   reap writes the constants to the file named after the order:
   FORCE_CONSTANTS for the harmonic case (phonopy layout, the format

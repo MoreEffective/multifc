@@ -55,6 +55,9 @@ find job* -name vasprun.xml | sort -n | ifcorder reap -n 3 6 6 6 -13
 
 find job* -name vasprun.xml | sort -n > filelist
 ifcorder reap -n 3 6 6 6 -13 < filelist
+
+# fourth order with the original sum-rule grouping (matches the reference)
+ifcorder reap -n 4 6 6 6 -2 --grouping 2 < filelist
 ```
 
 The older spelling `ifcorder vasp sow ...`, where the code was a
@@ -134,6 +137,16 @@ layout had to be added.
 5. **Second order included.**  The originals left the harmonic constants
    to phonopy and only computed the anharmonic ones; here `-n 2` produces
    the `FORCE_CONSTANTS` file from the same machinery.
+6. **Sum-rule grouping is explicit, with the complete rule as default.**
+   Both original programs hard-coded a grouping of 2, i.e. they fixed the
+   first two atom indices and summed over the rest.  For third order that
+   is already the complete acoustic sum rule; for fourth order it fixes
+   `(i, j)` and sums over both `k` and `l`, which is only a double
+   contraction of `sum_l Phi_ijkl = 0`.  Here `--grouping N` selects how
+   many leading indices are held fixed, defaulting to `order - 1` (the
+   complete rule).  `--grouping 2` restores the original behavior; use it
+   to reproduce the fourth-order reference data.  See the validation
+   section for the numerical effect.
 
 ## Validation against the reference data sets
 
