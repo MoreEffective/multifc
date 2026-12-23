@@ -11,13 +11,99 @@ second order is supported as well.  Everything that is
 common is now implemented once; everything that depends on the order of
 the force constants lives in a single table, `ifcorder/order.py`.
 
-## Requirements
+## Installation
 
-* Python 3
-* numpy, scipy, spglib  (`pip install -r requirements.txt`)
+Requirements: **Python >= 3.9** with **numpy, scipy, spglib**, and for the
+accelerated build a **Rust toolchain** (only needed to compile, not to run).
+The pure Python implementation needs no compiler at all; the Rust extension
+is optional and is used automatically when present.  Pick the route that
+matches the target machine.
 
-No compiler and no Cython are needed: the algorithms are pure Python
-plus numpy, and spglib is used through its Python interface.
+### 1. From source with the Rust extension (recommended)
+
+On a workstation or on a cluster that has Rust, from the repository root:
+
+```
+# one-time setup of the toolchain (Linux also needs a C linker and the
+# Python development headers, e.g. apt install build-essential python3-dev)
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+
+python3 -m pip install .        # builds the extension and installs `ifcorder`
+ifcorder --version
+```
+
+`pip` fetches `maturin` itself in an isolated build environment; if you
+prefer `python3 -m pip install --no-build-isolation .`, install it first
+with `python3 -m pip install maturin`.  Run the install inside a virtual
+environment (`python3 -m venv ~/venvs/ifcorder`) if you do not want to
+touch the system Python.
+
+For development without installing, `./build_rs.sh` compiles the extension
+and places `ifcorder/_core.abi3.so` inside the package; the source tree can
+then be run directly:
+
+```
+python3 ifcorder.py sow -n 3 6 6 6 -13     # or: PYTHONPATH=. python3 -m ifcorder ...
+```
+
+### 2. Prebuilt wheel for a cluster (build once, install everywhere)
+
+The cluster usually has no compiler or no network on the compute nodes, so
+build the wheel on one machine with the **same OS and CPU architecture** as
+the cluster and copy it over:
+
+```
+# build machine, in the repository root (needs Rust; pip install maturin)
+python3 -m maturin build --release -o dist
+scp dist/ifcorder-1.0-cp39-abi3-*.whl cluster:~/
+
+# cluster (no compiler needed)
+python3 -m pip install --user ~/ifcorder-1.0-cp39-abi3-*.whl
+export PATH="$HOME/.local/bin:$PATH"       # pip --user installs scripts here
+ifcorder --version
+```
+
+The wheel is abi3 (`cp39-abi3`): one build covers every Python >= 3.9, and
+it bundles no dependency on numpy or scipy headers.  It is **not**
+portable across operating systems or CPU architectures (a Linux wheel will
+not run on macOS and an x86_64 wheel will not run on aarch64), so build one
+wheel per platform; on Linux `maturin build` emits a manylinux wheel that
+runs on any recent glibc.  If the cluster stack is older than that, compile
+there with route 1.  In batch jobs `~/.local/bin` may not be on `PATH`;
+either export it in the job script or use a virtual environment.
+
+### 3. Pure Python only (no Rust at all)
+
+```
+python3 -m pip install -r requirements.txt
+python3 ifcorder.py --help
+```
+
+The script `ifcorder.py` re-executes `python -m ifcorder` with the source
+directory on `PYTHONPATH`, so it works from any directory, also through a
+symbolic link placed in `~/.local/bin`.  This is the reference
+implementation: it produces the same results as the Rust backend on the
+bit-exact paths, but is 8-28x slower (114x for fourth-order `--grouping 3`).
+The command `ifcorder` from routes 1 and 2 is the same program with the
+extension compiled in; set `IFCORDER_BACKEND=python` to force this fallback
+even when the extension is installed.
+
+### Verifying the installation
+
+```
+ifcorder --version
+python3 -c "import ifcorder.backend as b; print('Rust extension active:', b.enabled())"
+
+mkdir /tmp/try && cd /tmp/try && cp <path-to>/fc3_ref/POSCAR .
+ifcorder sow -n 2 2 2 2 -2      # writes 2ND.SPOSCAR and 2ND.POSCAR.1..4
+```
+
+For the full validation against the reference data sets run
+`python3 -m pytest tests -v -s` (needs `pip install pytest`) or
+`tests/run.sh`; the reference directories `fc3_ref/` and `fc4_ref/` must be
+next to the repository.  `IFCORDER_BACKEND=python python3 -m pytest tests`
+repeats the suite on the reference implementation (about 9 minutes instead
+of 1).
 
 ## Usage
 
@@ -80,15 +166,54 @@ own **real** path, so it can be linked into any directory that is on
 `$PATH` — including links with a `.py` suffix, which would otherwise
 shadow the package (`'ifcorder' is not a package`).
 
-### Compatibility with the original programs
+### Rust acceleration backend
 
-`bin/thirdorder_vasp.py` and `bin/fourthorder_vasp.py` take exactly the
-arguments of the programs they replace, so existing scripts keep working:
+The numerical kernels that dominate the run time are also implemented in
+Rust and exposed as the extension module `ifcorder._core` (sources in
+`rs/`, built with PyO3 and maturin as an abi3 wheel for Python >= 3.9).
+When the extension can be imported it is used automatically.  Set
+`IFCORDER_BACKEND=python` to force the pure Python code (the reference
+implementation, also used for differential testing) or
+`IFCORDER_BACKEND=rust` to require the extension.
 
-```
-bin/thirdorder_vasp.py  sow 6 6 6 -13          # == ifcorder sow  -n 3 6 6 6 -13
-bin/fourthorder_vasp.py reap 6 6 6 -2 < files  # == ifcorder reap -n 4 6 6 6 -2
-```
+What runs in Rust:
+
+* Gaussian elimination (`numeric.gaussian`), `SymmetryOperations.map_supercell`,
+  the wedge reduction and `build_list` (the per-class `np.dot` products
+  stay in numpy so the platform BLAS rounding is unchanged);
+* the assembly of the reconstruction linear system (`aa`, `aphilist`),
+  the automatic cutoff `calc_frange`, the `FORCE_CONSTANTS*` formatting
+  and writing, the parallel `vasprun.xml` parser and the displaced POSCAR
+  writer (SHA1 header included);
+* for the huge fourth-order `--grouping 3` system: a compressed CSC of
+  the row-scaled matrix (only the ~20 500 nonzero columns of 30 232 088
+  are stored) and a Rust port of scipy's LSQR on it.
+
+Fidelity: the exact paths reproduce the Python arithmetic operation by
+operation (same loop order, IEEE f64, same accumulation order into
+scipy's coo->csr, same numpy/BLAS calls for the small products that fix
+the last digits).  The output files of `sow`, `FORCE_CONSTANTS`,
+`FORCE_CONSTANTS_3RD` and `FORCE_CONSTANTS_4TH --grouping 2` are byte
+identical to the reference data sets and to the pure Python backend (see
+`tests/test_backend.py` for the differential tests).  `--grouping 3` is
+numerically equivalent rather than bit-identical (accepted trade-off:
+scipy's own LSQR iterate depends on the BLAS reduction order).  On the
+reference the 1522 blocks give a complete-sum-rule residual of
+`9.83e-4` (Python baseline `1.95e-3`), the on-site block is `-42.72339`
+(baseline `-42.72338`), and the largest block difference to the Python
+baseline is `0.0023`, i.e. 0.005 % of the largest constant.
+
+Building and installing is described in "Installation" above.
+
+Measured on the 6x6x6 Si reference (432 atoms, Xeon E5-2697 v2, macOS):
+
+| Command | pure Python | Rust |
+| --- | --- | --- |
+| `sow -n 3 6 6 6 -13` | 8.0 s | 1.0 s |
+| `sow -n 4 6 6 6 -2` | 48.3 s | 1.7 s |
+| `reap -n 3 ... -13` | 44.4 s | 5.1 s |
+| `reap -n 4 ... -2 --grouping 2` | 58.3 s | 2.5 s |
+| `reap -n 4 ... -2 --grouping 3` | 261.6 s | 2.3 s |
 
 ## How the two programs were merged
 
@@ -217,4 +342,7 @@ block difference is `4.46`, and the relative Frobenius change is
 `--grouping 2`; the default grouping 3 enforces the complete rule on the
 truncated support, which shifts part of the missing long-range sum into
 the short-range constants.  Cost on the 432-atom reference: 250 s versus
-50 s for `--grouping 2`.
+50 s for `--grouping 2` with the pure Python backend, and 2.3 s versus
+2.5 s with the Rust backend; the grouping-3 numbers quoted above are
+those of the Python baseline (the Rust solver is numerically equivalent,
+with C1 residual `9.83e-4`).

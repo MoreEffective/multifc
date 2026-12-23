@@ -8,6 +8,8 @@ duplicated in thirdorder_core.pyx and Fourthorder_core.pyx.
 
 import numpy as np
 
+from . import backend
+
 EPS = 1e-10  # Tolerance of the Gaussian elimination, as in the originals.
 
 
@@ -52,6 +54,17 @@ def gaussian(a):
     precision, like the C doubles used originally) and in the same order,
     so the result is bit-for-bit identical to the original implementation.
     """
+    core = backend.core()
+    if core is not None:
+        # The Rust kernel performs the identical elimination on IEEE
+        # doubles, so the result is bit-for-bit equal to the loop below.
+        mat = np.ascontiguousarray(a, dtype=np.double)
+        rows, col = mat.shape
+        b_bytes, ind_bytes, nind = core.gaussian(mat.tobytes(), rows, col)
+        b = np.frombuffer(b_bytes, dtype=np.double).reshape(col, col).copy()
+        independent = np.frombuffer(ind_bytes, dtype=np.intc)[:nind].copy()
+        return b, independent
+
     row = a.shape[0]
     col = a.shape[1]
 

@@ -15,6 +15,8 @@ import numpy as np
 import scipy.linalg
 import scipy.spatial.distance
 
+from . import backend
+
 # Magnitude of the finite displacements, in nm.  This is the value the
 # original thirdorder_vasp.py / Fourthorder_vasp.py hard-coded (H = 1e-3),
 # and the value documented as the default of --disp-h.  It must not be
@@ -86,6 +88,16 @@ def calc_frange(poscar, sposcar, n, dmin):
     Return the maximum distance between n-th neighbors in the structure.
     """
     natoms = len(poscar["types"])
+    core = backend.core()
+    if core is not None:
+        ntot = len(sposcar["types"])
+        val, warned = core.calc_frange_fast(
+            int(natoms), int(ntot),
+            np.ascontiguousarray(dmin, dtype=np.double).tobytes(), int(n))
+        if warned:
+            sys.stderr.write(
+                "Warning: supercell too small to find n-th neighbours\n")
+        return val
     tonth = []
     warned = False
     for i in range(natoms):

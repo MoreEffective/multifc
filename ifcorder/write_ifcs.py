@@ -19,6 +19,7 @@ import itertools
 
 import numpy as np
 
+from . import backend
 from .io_vasp import normalization_permutation
 from .order import VALUE_FORMAT, check_order, pair_combinations
 
@@ -34,6 +35,10 @@ def write_ifcs(phifull, order, poscar, sposcar, dmin, nequi, shifts, frange,
     cutoff into account.
     """
     check_order(order)
+    core = backend.core()
+    if core is not None and hasattr(phifull, "data"):
+        return _write_ifcs_rust(core, phifull, order, poscar, sposcar, dmin,
+                                nequi, shifts, frange, filename)
     if order == 2:
         write_ifcs_phonopy(phifull, sposcar, filename)
         return
@@ -165,3 +170,34 @@ def write_ifcs_phonopy(phifull, sposcar, filename):
 
     with open(filename, "w") as f:
         f.write("\n".join(lines) + "\n")
+
+
+def _write_ifcs_rust(core, phifull, order, poscar, sposcar, dmin, nequi,
+                     shifts, frange, filename):
+    """Write the constants through the Rust formatter (byte identical)."""
+    n = order
+    nc = 3 ** n
+    data = phifull.data
+    nkeys = len(data)
+    keys = np.empty((n, nkeys), dtype=np.intc)
+    vals = np.empty((nkeys, nc), dtype=np.double)
+    for i, (key, block) in enumerate(data.items()):
+        for a in range(n):
+            keys[a, i] = key[a]
+        vals[i, :] = block.reshape(-1)
+    shifts_arr = np.ascontiguousarray(shifts, dtype=np.intc)
+    core.write_ifcs_file(
+        int(n), int(len(poscar["types"])), int(len(sposcar["types"])),
+        int(sposcar["na"]), int(sposcar["nb"]), int(sposcar["nc"]),
+        np.ascontiguousarray(sposcar["lattvec"], dtype=np.double).tobytes(),
+        np.ascontiguousarray(sposcar["positions"].T,
+                             dtype=np.double).tobytes(),
+        np.ascontiguousarray(dmin, dtype=np.double).tobytes(),
+        np.ascontiguousarray(nequi, dtype=np.intc).tobytes(),
+        shifts_arr.tobytes(),
+        int(shifts_arr.shape[2]),
+        float(frange),
+        np.ascontiguousarray(keys, dtype=np.intc).tobytes(),
+        np.ascontiguousarray(vals, dtype=np.double).tobytes(),
+        filename,
+    )

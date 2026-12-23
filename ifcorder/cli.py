@@ -11,6 +11,7 @@
 import argparse
 import sys
 
+from . import __version__
 from .order import SUPPORTED_ORDERS
 from .runner import run
 from .structure import H, SYMPREC
@@ -52,10 +53,7 @@ USAGE = """ifcorder sow|reap -n 2|3|4 na nb nc cutoff[nm/-integer] [--format vas
   reap writes the constants to the file named after the order:
   FORCE_CONSTANTS for the harmonic case (phonopy layout, the format
   phonopy and ShengBTE exchange) and FORCE_CONSTANTS_3RD /
-  FORCE_CONSTANTS_4TH for the anharmonic ones (ShengBTE block layout).
-
-  The scripts thirdorder_vasp.py and fourthorder_vasp.py shipped with
-  this package are equivalent to the above with -n 3 and -n 4 fixed."""
+  FORCE_CONSTANTS_4TH for the anharmonic ones (ShengBTE block layout)."""
 
 
 def _add_arguments(parser, fmt_default):
@@ -104,6 +102,8 @@ def build_parser():
                     "force constants from a minimal set of displacements.",
         epilog=USAGE,
         formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--version", action="version",
+                        version="{0} {1}".format(PROG, __version__))
     add_format_option(parser, DEFAULT_FORMAT)
     actions = parser.add_subparsers(dest="action", required=True,
                                     metavar="sow|reap")

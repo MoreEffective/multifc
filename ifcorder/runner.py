@@ -11,14 +11,16 @@ import sys
 
 import numpy as np
 
+from . import backend
 from . import order as om
 from .banners import doneblock, reapblock, sowblock
-from .io_vasp import (build_unpermutation, normalize_SPOSCAR, read_POSCAR,
-                      read_forces, write_POSCAR, xmllib)
+from .io_vasp import (build_unpermutation, normalization_permutation,
+                      normalize_SPOSCAR, read_POSCAR, read_forces,
+                      write_POSCAR, xmllib)
 from .reconstruct import reconstruct_ifcs
 from .structure import H, SYMPREC, calc_dists, calc_frange, gen_SPOSCAR, move_atoms
 from .symmetry import SymmetryOperations
-from .wedge import Wedge
+from .wedge import Wedge, wedge_irreducible_list
 from .write_ifcs import write_ifcs
 
 
@@ -93,10 +95,19 @@ def run(order, action, na, nb, nc, cutoff, disp=H, symprec=SYMPREC,
         print("- User-defined cutoff: {0} nm".format(frange))
     print("Looking for an irreducible set of {0}-order IFCs".format(
         om.ORDINAL[order]))
-    wedge = Wedge(poscar, sposcar, symops, dmin, nequi, shifts, frange, order)
-    print("- {0} {1} equivalence classes found".format(wedge.nlist,
-                                                       om.TUPLE_NAME[order]))
-    irlist = wedge.build_list()
+    core = backend.core()
+    if core is not None and action == "sow":
+        # sow needs only the irreducible list: skip the wedge tables.
+        nlist, irlist = wedge_irreducible_list(
+            core, poscar, sposcar, symops, dmin, nequi, shifts, frange, order)
+        print("- {0} {1} equivalence classes found".format(nlist,
+                                                           om.TUPLE_NAME[order]))
+    else:
+        wedge = Wedge(poscar, sposcar, symops, dmin, nequi, shifts, frange,
+                      order)
+        print("- {0} {1} equivalence classes found".format(wedge.nlist,
+                                                           om.TUPLE_NAME[order]))
+        irlist = wedge.build_list()
     nirred = len(irlist)
     nruns_per = om.nruns_per_tuple(order)
     nruns = nruns_per * nirred
@@ -109,20 +120,65 @@ def run(order, action, na, nb, nc, cutoff, disp=H, symprec=SYMPREC,
     if action == "sow":
         print(sowblock)
         print("Writing undisplaced coordinates to {0}.SPOSCAR".format(prefix))
-        write_POSCAR(normalize_SPOSCAR(sposcar),
-                     "{0}.SPOSCAR".format(prefix))
         width = len(str(nruns_per * (nirred + 1)))
         namepattern = "{0}.POSCAR.{{0:0{1}d}}".format(prefix, width)
         print("Writing displaced coordinates to {0}.POSCAR.*".format(prefix))
-        for i, e in enumerate(irlist):
-            for nrune in range(nruns_per):
-                signs = signs_table[nrune]
-                # Start numbering the files at 1 for aesthetic reasons.
-                number = nirred * nrune + i + 1
-                pairs = [(e[a], e[c], s * disp)
-                         for (a, c), s in zip(slots, signs)]
-                dsposcar = normalize_SPOSCAR(move_atoms(sposcar, pairs))
-                write_POSCAR(dsposcar, namepattern.format(number))
+        if core is not None:
+            # Fractional displacements come from scipy (same solve as
+            # move_atoms); Rust applies them, formats and writes the files.
+            from scipy.linalg import solve as _sp_solve
+            perm = normalization_permutation(sposcar)
+            invperm = np.argsort(perm)
+            base_rows = np.ascontiguousarray(
+                sposcar["positions"][:, perm].T, dtype=np.double)
+            deltas = []
+            delta_idx = {}
+            nslots = len(slots)
+            pair_rows = np.empty((nruns, nslots), dtype=np.intc)
+            pair_didx = np.empty((nruns, nslots), dtype=np.intc)
+            for i, e in enumerate(irlist):
+                for nrune in range(nruns_per):
+                    signs = signs_table[nrune]
+                    number = nirred * nrune + i + 1
+                    f = number - 1
+                    for t, ((a, c), s) in enumerate(zip(slots, signs)):
+                        icoord = int(e[c])
+                        key = (icoord, int(s))
+                        idx = delta_idx.get(key)
+                        if idx is None:
+                            dvec = np.zeros(3)
+                            dvec[icoord] = s * disp
+                            delta = _sp_solve(sposcar["lattvec"], dvec)
+                            idx = len(deltas)
+                            delta_idx[key] = idx
+                            deltas.append(delta)
+                        pair_rows[f, t] = invperm[int(e[a])]
+                        pair_didx[f, t] = idx
+            deltas_arr = np.ascontiguousarray(
+                np.array(deltas, dtype=np.double))
+            core.sow_write_files(
+                prefix, int(width), int(nruns), int(nslots),
+                np.ascontiguousarray(sposcar["lattvec"],
+                                     dtype=np.double).tobytes(),
+                base_rows.tobytes(),
+                list(sposcar["elements"]),
+                np.ascontiguousarray(sposcar["numbers"],
+                                     dtype=np.intc).tobytes(),
+                deltas_arr.tobytes(),
+                np.ascontiguousarray(pair_rows, dtype=np.intc).tobytes(),
+                np.ascontiguousarray(pair_didx, dtype=np.intc).tobytes())
+        else:
+            write_POSCAR(normalize_SPOSCAR(sposcar),
+                         "{0}.SPOSCAR".format(prefix))
+            for i, e in enumerate(irlist):
+                for nrune in range(nruns_per):
+                    signs = signs_table[nrune]
+                    # Start numbering the files at 1 for aesthetic reasons.
+                    number = nirred * nrune + i + 1
+                    pairs = [(e[a], e[c], s * disp)
+                             for (a, c), s in zip(slots, signs)]
+                    dsposcar = normalize_SPOSCAR(move_atoms(sposcar, pairs))
+                    write_POSCAR(dsposcar, namepattern.format(number))
     else:
         print(reapblock)
         print("XML ElementTree implementation: {0}".format(xmllib))
@@ -142,13 +198,23 @@ def run(order, action, na, nb, nc, cutoff, disp=H, symprec=SYMPREC,
                 sys.exit("Error: {0} is not a regular file".format(i))
         print("Reading the forces")
         permutation = build_unpermutation(sposcar)
-        forces = []
-        for i in filelist:
-            forces.append(read_forces(i)[permutation, :])
-            print("- {0} read successfully".format(i))
-            res = forces[-1].mean(axis=0)
-            # print("- \t Average force:")
-            # print("- \t {0} eV/(A * atom)".format(res))
+        if core is not None:
+            flat = core.read_forces_batch(
+                filelist,
+                np.ascontiguousarray(permutation, dtype=np.intc).tobytes(),
+                int(ntot))
+            forces = np.frombuffer(flat, dtype=np.double).reshape(
+                nfiles, ntot, 3)
+            for i in filelist:
+                print("- {0} read successfully".format(i))
+        else:
+            forces = []
+            for i in filelist:
+                forces.append(read_forces(i)[permutation, :])
+                print("- {0} read successfully".format(i))
+                res = forces[-1].mean(axis=0)
+                # print("- \t Average force:")
+                # print("- \t {0} eV/(A * atom)".format(res))
         print("Computing an irreducible set of anharmonic force constants")
         phipart = np.zeros((3, nirred, ntot))
         for i, _e in enumerate(irlist):

@@ -5,3 +5,9 @@ __pycache__/
 
 # OS metadata
 .DS_Store
+
+# Rust build products and compiled extension
+rs/target/
+dist/
+ifcorder/_core*.so
+ifcorder/_core*.pyd

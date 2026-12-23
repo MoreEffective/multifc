@@ -17,6 +17,7 @@ import itertools
 
 import numpy as np
 
+from . import backend
 from .numeric import gaussian, id2ind, ind2id, tuples_are_equal
 from .order import (PERMUTATIONS, ZERO_THRESHOLD, check_order, decode_components,
                     ncomp)
@@ -159,6 +160,10 @@ class Wedge:
     # the reduction itself
     # ------------------------------------------------------------------
     def _reduce(self):
+        core = backend.core()
+        if core is not None:
+            self._reduce_rust(core)
+            return
         n = self.order
         nc = self.ncomp
         nsym = self.symops.nsyms
@@ -290,6 +295,106 @@ class Wedge:
         del self._trans_slices
         self.tuple_to_class = tuple_to_class
 
+    def _reduce_rust(self, core):
+        """
+        Fast path of _reduce(): the reduction runs in the Rust extension.
+
+        Every integer table is returned bit-for-bit identical to _reduce().
+        Only the per-class products np.dot(transformation, aux) are still
+        evaluated here, with the same calls as the pure Python loop, so
+        that the rounding of the platform BLAS (which fixes the last
+        digits of the force constants) is preserved.  The transformation
+        slices are kept compact (`_trans_flat` and `_trans_off`) instead
+        of being scattered into the mostly-zero dense array used by the
+        pure Python path; the fast reconstruct path consumes them in this
+        compact form.
+        """
+        n = self.order
+        nc = self.ncomp
+        nsyms = self.symops.nsyms
+        natoms = len(self.poscar["types"])
+        sposcar = self.sposcar
+        ntot = len(sposcar["types"])
+        shifts = np.ascontiguousarray(self.shifts, dtype=np.intc)
+        maxequi_in = int(shifts.shape[2])
+        res = core.build_wedge(
+            int(n), int(natoms), int(ntot),
+            int(sposcar["na"]), int(sposcar["nb"]), int(sposcar["nc"]),
+            np.ascontiguousarray(self.poscar["lattvec"], dtype=np.double).tobytes(),
+            np.ascontiguousarray(self.poscar["positions"].T, dtype=np.double).tobytes(),
+            np.ascontiguousarray(sposcar["lattvec"], dtype=np.double).tobytes(),
+            np.ascontiguousarray(sposcar["positions"].T, dtype=np.double).tobytes(),
+            int(nsyms),
+            np.ascontiguousarray(self.symops.crotations, dtype=np.double).tobytes(),
+            np.ascontiguousarray(self.symops.ctranslations, dtype=np.double).tobytes(),
+            np.ascontiguousarray(self.dmin, dtype=np.double).tobytes(),
+            np.ascontiguousarray(self.nequis, dtype=np.intc).tobytes(),
+            shifts.tobytes(),
+            maxequi_in,
+            float(self.frange),
+            True,
+        )
+        nlist = int(res["nlist"])
+        maxnequi = int(res["maxnequi"])
+        maxindep = int(res["maxindep"])
+        self.nlist = nlist
+        self.llist = np.frombuffer(res["llist"], dtype=np.intc).reshape(
+            n, nlist).copy()
+        self.allequilist = np.frombuffer(
+            res["allequilist"], dtype=np.intc).reshape(
+                n, maxnequi, nlist).copy()
+        self.nequi = np.frombuffer(res["nequi"], dtype=np.intc).reshape(
+            nlist).copy()
+        self.nindependentbasis = np.frombuffer(
+            res["nindependentbasis"], dtype=np.intc).reshape(nlist).copy()
+        self.independentbasis = np.frombuffer(
+            res["independentbasis"], dtype=np.intc).reshape(
+                maxindep, nlist).copy()
+        keys = np.frombuffer(res["keys"], dtype=np.intc).reshape(n, -1).copy()
+        vals = np.frombuffer(res["vals"], dtype=np.intc).reshape(2, -1).copy()
+        nkeys = keys.shape[1]
+        tuple_to_class = {}
+        for k in range(nkeys):
+            tup = tuple(int(keys[a, k]) for a in range(n))
+            tuple_to_class[tup] = (int(vals[0, k]), int(vals[1, k]))
+        self.tuple_to_class = tuple_to_class
+        # Compact tables kept for the Rust fast paths.
+        self._keys_i32 = keys
+        self._vals_i32 = vals
+
+        aux = np.frombuffer(res["aux"], dtype=np.double)
+        aux_off = np.frombuffer(res["aux_off"], dtype=np.int64)
+        hmat = np.frombuffer(res["h"], dtype=np.double).reshape(-1, nc, nc)
+        h_off = np.frombuffer(res["h_off"], dtype=np.int64)
+        nind_arr = self.nindependentbasis
+        neq_arr = self.nequi
+        sizes = []
+        for ix in range(nlist):
+            sizes.append(int(nc) * int(nind_arr[ix]) * int(neq_arr[ix]))
+        flat = np.empty(int(sum(sizes)), dtype=np.double)
+        off = np.zeros(nlist + 1, dtype=np.int64)
+        views = []
+        cur = 0
+        for ix in range(nlist):
+            nind = int(nind_arr[ix])
+            neq = int(neq_arr[ix])
+            size = sizes[ix]
+            off[ix] = cur
+            view = flat[cur:cur + size].reshape(nc, nind, neq)
+            aux_i = aux[aux_off[ix]:aux_off[ix + 1]].reshape(nc, nind)
+            h0 = int(h_off[ix])
+            for jimage in range(neq):
+                view[:, :, jimage] = np.dot(hmat[h0 + jimage], aux_i)
+            # Thresholding the slice is equivalent to thresholding the
+            # dense array afterwards: untouched entries are exactly zero.
+            np.place(view, np.abs(view) < self.zero_threshold, 0.)
+            views.append(view)
+            cur += size
+        off[nlist] = cur
+        self._trans_flat = flat
+        self._trans_off = off
+        self._trans_slices = views
+
     # ------------------------------------------------------------------
     def build_list(self):
         """
@@ -314,3 +419,35 @@ class Wedge:
                     seen.add(entry)
                     nruter.append(entry)
         return nruter
+
+
+def wedge_irreducible_list(core, poscar, sposcar, symops, dmin, nequis,
+                           shifts, frange, order):
+    """
+    Irreducible displacement list of `Wedge.build_list()` without
+    building the wedge tables (used by `sow`, which needs nothing else).
+    """
+    n = int(order)
+    natoms = int(len(poscar["types"]))
+    ntot = int(len(sposcar["types"]))
+    shifts = np.ascontiguousarray(shifts, dtype=np.intc)
+    res = core.build_wedge(
+        n, natoms, ntot,
+        int(sposcar["na"]), int(sposcar["nb"]), int(sposcar["nc"]),
+        np.ascontiguousarray(poscar["lattvec"], dtype=np.double).tobytes(),
+        np.ascontiguousarray(poscar["positions"].T,
+                             dtype=np.double).tobytes(),
+        np.ascontiguousarray(sposcar["lattvec"], dtype=np.double).tobytes(),
+        np.ascontiguousarray(sposcar["positions"].T,
+                             dtype=np.double).tobytes(),
+        int(symops.nsyms),
+        np.ascontiguousarray(symops.crotations, dtype=np.double).tobytes(),
+        np.ascontiguousarray(symops.ctranslations, dtype=np.double).tobytes(),
+        np.ascontiguousarray(dmin, dtype=np.double).tobytes(),
+        np.ascontiguousarray(nequis, dtype=np.intc).tobytes(),
+        shifts.tobytes(), int(shifts.shape[2]), float(frange), False)
+    nlist = int(res["nlist"])
+    m = 2 * (n - 1)
+    entries = np.frombuffer(res["irlist"], dtype=np.intc).reshape(-1, m)
+    irlist = [tuple(int(v) for v in row) for row in entries]
+    return nlist, irlist

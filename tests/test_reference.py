@@ -286,38 +286,8 @@ def test_reap_second_order_reproduces_phonopy(sow_fc2, tmp_path):
 
 
 # ----------------------------------------------------------------------
-# compatibility wrappers and argument handling
+# argument handling
 # ----------------------------------------------------------------------
-def test_thirdorder_wrapper_matches_cli(tmp_path, sow_fc3):
-    workdir = tmp_path / "wrap3"
-    workdir.mkdir()
-    workdir.joinpath("POSCAR").write_bytes((FC3_REF / "POSCAR").read_bytes())
-    wrapper = Path(__file__).resolve().parents[1] / "bin" / "thirdorder_vasp.py"
-    subprocess.run([PYTHON, str(wrapper), "sow", "6", "6", "6", "-13",
-                    "--disp-h", DISP[3]], cwd=str(workdir), check=True,
-                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    cli_files = sorted(p.name for p in sow_fc3.glob("3RD*"))
-    wrap_files = sorted(p.name for p in workdir.glob("3RD*"))
-    assert wrap_files == cli_files
-    for name in cli_files:
-        assert byte_identical(workdir / name, sow_fc3 / name), name
-
-
-def test_fourthorder_wrapper_matches_cli(tmp_path, sow_fc4):
-    workdir = tmp_path / "wrap4"
-    workdir.mkdir()
-    workdir.joinpath("POSCAR").write_bytes((FC4_REF / "POSCAR").read_bytes())
-    wrapper = Path(__file__).resolve().parents[1] / "bin" / "fourthorder_vasp.py"
-    subprocess.run([PYTHON, str(wrapper), "sow", "6", "6", "6", "-2",
-                    "--disp-h", DISP[4]], cwd=str(workdir), check=True,
-                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    cli_files = sorted(p.name for p in sow_fc4.glob("4TH*"))
-    wrap_files = sorted(p.name for p in workdir.glob("4TH*"))
-    assert wrap_files == cli_files
-    for name in cli_files:
-        assert byte_identical(workdir / name, sow_fc4 / name), name
-
-
 def test_format_option_selects_the_backend(tmp_path):
     """
     --format defaults to vasp and may be given either before or after the

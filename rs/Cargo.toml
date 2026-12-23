@@ -1,0 +1,20 @@
+[package]
+name = "ifcorder_rs"
+version = "0.1.0"
+edition = "2021"
+description = "Rust acceleration kernels for ifcorder"
+
+[lib]
+name = "_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py39"] }
+sha1 = "0.10"
+quick-xml = "0.37"
+rayon = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

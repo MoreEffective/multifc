@@ -10,8 +10,8 @@ one (tuples of two atoms, written out in the phonopy FORCE_CONSTANTS
 layout); see ifcorder/order.py for everything that depends on the order.
 """
 
+__version__ = "1.0"
+
 from .runner import run
 
-__all__ = ["run"]
-
-__version__ = "1.0"
+__all__ = ["run", "__version__"]

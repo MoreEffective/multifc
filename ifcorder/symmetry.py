@@ -13,6 +13,7 @@ import numpy as np
 import scipy.linalg as sp
 import spglib
 
+from . import backend
 from .numeric import ind2id
 
 
@@ -124,6 +125,22 @@ class SymmetryOperations:
                          dtype=np.intc)
         ntot = positions.shape[1]
         natoms = ntot // (ngrid[0] * ngrid[1] * ngrid[2])
+
+        core = backend.core()
+        if core is not None:
+            res = core.map_supercell(
+                np.ascontiguousarray(self.__lattvec, dtype=np.double).tobytes(),
+                np.ascontiguousarray(self.__positions, dtype=np.double).tobytes(),
+                np.ascontiguousarray(lattvec, dtype=np.double).tobytes(),
+                np.ascontiguousarray(positions.T, dtype=np.double).tobytes(),
+                np.ascontiguousarray(ngrid, dtype=np.intc).tobytes(),
+                int(self.nsyms),
+                np.ascontiguousarray(self.crotations, dtype=np.double).tobytes(),
+                np.ascontiguousarray(self.ctranslations, dtype=np.double).tobytes(),
+            )
+            return np.frombuffer(res, dtype=np.intc).reshape(
+                self.nsyms, ntot).copy()
+
         # Cartesian coordinates of the motif, computed by hand to avoid any
         # change in the order of the operations.
         motif = np.empty((3, natoms), dtype=np.double)
