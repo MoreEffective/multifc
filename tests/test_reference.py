@@ -3,7 +3,7 @@ Validation of ifcorder against the reference data sets fc2_ref/, fc3_ref/
 and fc4_ref/ (silicon, 6x6x6 supercell, 432 atoms).
 
 The third-order set was generated with a displacement amplitude of
-0.0015 nm, the fourth-order set with 0.004 nm, so --disp-h follows the
+0.0015 nm, the fourth-order set with 0.004 nm, so --amplitude follows the
 order; the anharmonic cutoffs (-13 and -2) were recovered from the number
 of blocks in the reference force constant files.  The fourth-order
 reference is a deduplicated batch: four jobs are missing and their
@@ -343,7 +343,7 @@ def test_reap_checks_the_number_of_files(tmp_path):
     short = vasprun_list(4)[:10]
     proc = subprocess.run(
         [PYTHON, str(PACKAGE_ENTRY), "reap", "-n", "4", "6", "6", "6",
-         "-2", "--disp-h", DISP[4]],
+         "-2", "--amplitude", DISP[4]],
         cwd=str(workdir), input="\n".join(short) + "\n",
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     assert proc.returncode != 0

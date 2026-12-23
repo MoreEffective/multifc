@@ -118,7 +118,7 @@ ifcorder sow|reap -n 2|3|4 na nb nc cutoff[nm/-integer] [--format vasp] [--group
 * `--format/-f` selects the DFT code whose files are read; it defaults to
   `vasp` (POSCAR + vasprun.xml) and may be written before or after the
   action.  Only `vasp` is implemented so far.
-* `--disp-h` sets the displacement amplitude in nm (default `1e-3`, the
+* `--amplitude` sets the displacement amplitude in nm (default `1e-3`, the
   value used by the original programs).
 * `--symprec` sets the tolerance of the symmetry search (default `1e-5`).
 * `--grouping N` sets how many leading atom indices are held fixed by the
@@ -134,7 +134,7 @@ Examples:
 ifcorder sow  -n 2 6 6 6 -13            # harmonic constants, 13th neighbours
 ifcorder sow  -n 3 6 6 6 -13            # third order, 13th neighbours
 ifcorder sow  -n 4 6 6 6 -2             # fourth order, 2nd neighbours
-ifcorder sow  -n 3 6 6 6 0.999542 --disp-h 0.0015
+ifcorder sow  -n 3 6 6 6 0.999542 --amplitude 0.0015
 ifcorder --format vasp sow -n 3 6 6 6 -13     # the backend, spelled out
 
 find job* -name vasprun.xml | sort -n | ifcorder reap -n 3 6 6 6 -13
@@ -244,7 +244,7 @@ layout had to be added.
 ## Differences with respect to the original programs
 
 1. **Displacement amplitude is an option.**  The originals hard-coded
-   `H = 1e-3 nm`.  It is now `--disp-h`, still defaulting to `1e-3`.
+   `H = 1e-3 nm`.  It is now `--amplitude`, still defaulting to `1e-3`.
 2. **POSCAR files with atom labels are accepted.**  Tools such as VASPKIT
    append a label to the coordinate lines (`0.0 0.0 0.0 Si001`), which
    the original reader rejected.
@@ -301,13 +301,13 @@ Results:
 
 | Check | Result |
 | --- | --- |
-| `sow -n 2 6 6 6 1.7 --disp-h 0.0015` | `2ND.SPOSCAR` reproduces `fc2_ref/SPOSCAR` to `3e-16` |
+| `sow -n 2 6 6 6 1.7 --amplitude 0.0015` | `2ND.SPOSCAR` reproduces `fc2_ref/SPOSCAR` to `3e-16` |
 | `reap -n 2` over harmonic forces synthesised from `fc2_ref/FORCE_CONSTANTS` | `FORCE_CONSTANTS` reproduces the reference to `1e-11` absolute (`8e-13` of the largest value) |
-| `sow -n 3 6 6 6 -13 --disp-h 0.0015` | 393 files (SPOSCAR + 392 displacements); `3RD.SPOSCAR` **byte identical** to `fc3_ref` |
-| `sow -n 4 6 6 6 -2 --disp-h 0.004` | 377 files (SPOSCAR + 376 displacements); `4TH.SPOSCAR` **byte identical** to `fc4_ref` |
+| `sow -n 3 6 6 6 -13 --amplitude 0.0015` | 393 files (SPOSCAR + 392 displacements); `3RD.SPOSCAR` **byte identical** to `fc3_ref` |
+| `sow -n 4 6 6 6 -2 --amplitude 0.004` | 377 files (SPOSCAR + 376 displacements); `4TH.SPOSCAR` **byte identical** to `fc4_ref` |
 | `reap -n 3` over the 392 reference `vasprun.xml` | `FORCE_CONSTANTS_3RD` **byte identical** (34094 blocks) |
-| `reap -n 4 --disp-h 0.004 --grouping 2` over the dedup list | `FORCE_CONSTANTS_4TH` **byte identical** (1522 blocks) |
-| `reap -n 4 --disp-h 0.004` (default `--grouping 3`) | complete sum rule `sum_l Phi_ijkl = 0` is enforced; differs from the reference, see below |
+| `reap -n 4 --amplitude 0.004 --grouping 2` over the dedup list | `FORCE_CONSTANTS_4TH` **byte identical** (1522 blocks) |
+| `reap -n 4 --amplitude 0.004` (default `--grouping 3`) | complete sum rule `sum_l Phi_ijkl = 0` is enforced; differs from the reference, see below |
 
 `fc2_ref` carries no `vasprun.xml` to replay — phonopy's single
 displacement is not one of ifcorder's — so the harmonic forces are

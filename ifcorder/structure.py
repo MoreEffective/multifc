@@ -19,10 +19,10 @@ from . import backend
 
 # Magnitude of the finite displacements, in nm.  This is the value the
 # original thirdorder_vasp.py / Fourthorder_vasp.py hard-coded (H = 1e-3),
-# and the value documented as the default of --disp-h.  It must not be
+# and the value documented as the default of --amplitude.  It must not be
 # changed here: the amplitude enters the finite-difference denominator, so
 # a different default silently changes every potential produced from these
-# displacements.  Use --disp-h to override it per run.
+# displacements.  Use --amplitude to override it per run.
 H = 1e-3
 SYMPREC = 1e-5  # Tolerance for symmetry search
 

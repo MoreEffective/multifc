@@ -40,7 +40,7 @@ def run_sow(order, workdir, na=6, nb=6, nc=6, cutoff="-13", disp="0.0015",
             extra=()):
     return run_ifcorder([
         "sow", "-n", str(order), str(na), str(nb), str(nc),
-        str(cutoff), "--disp-h", disp
+        str(cutoff), "--amplitude", disp
     ] + list(extra), workdir)
 
 
@@ -48,7 +48,7 @@ def run_reap(order, workdir, filelist, na=6, nb=6, nc=6, cutoff="-13",
              disp="0.0015", extra=()):
     return run_ifcorder([
         "reap", "-n", str(order), str(na), str(nb), str(nc),
-        str(cutoff), "--disp-h", disp
+        str(cutoff), "--amplitude", disp
     ] + list(extra), workdir, stdin="\n".join(filelist) + "\n")
 
 

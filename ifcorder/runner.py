@@ -66,7 +66,7 @@ def run(order, action, na, nb, nc, cutoff, disp=H, symprec=SYMPREC,
     if not disp > 0.:
         # A zero or negative amplitude would make the finite-difference
         # denominator vanish and silently turn the output into inf/NaN.
-        sys.exit("Error: --disp-h must be a positive number")
+        sys.exit("Error: --amplitude must be a positive number")
     if grouping is None:
         grouping = om.GROUPING[order]
     grouping = int(grouping)

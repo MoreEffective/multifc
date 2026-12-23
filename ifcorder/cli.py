@@ -67,7 +67,7 @@ def _add_arguments(parser, fmt_default):
     parser.add_argument("-n", "--order", type=int, choices=SUPPORTED_ORDERS,
                         required=True,
                         help="order of the force constants (2, 3 or 4)")
-    parser.add_argument("--disp-h", type=float, default=H, dest="disp",
+    parser.add_argument("--amplitude", type=float, default=H, dest="disp",
                         help="magnitude of the finite displacements in nm "
                              "(default: {0})".format(H))
     parser.add_argument("--symprec", type=float, default=SYMPREC,

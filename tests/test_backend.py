@@ -112,7 +112,7 @@ def test_small_system_outputs_match_python(tmp_path, order, cutoff):
     for d in (py_dir, rs_dir):
         (d / "POSCAR").write_bytes(poscar_bytes)
     sow_args = ["sow", "-n", str(order), "2", "2", "2", cutoff,
-                "--disp-h", "0.0015"]
+                "--amplitude", "0.0015"]
     p_py = _run(sow_args, py_dir, "python")
     p_rs = _run(sow_args, rs_dir, "rust")
     assert p_py.returncode == 0, p_py.stdout[-2000:]
@@ -137,7 +137,7 @@ def test_small_system_outputs_match_python(tmp_path, order, cutoff):
         filelist.append(str(target))
     stdin = "\n".join(filelist) + "\n"
     reap_args = ["reap", "-n", str(order), "2", "2", "2", cutoff,
-                 "--disp-h", "0.0015"]
+                 "--amplitude", "0.0015"]
     r_py = _run(reap_args, py_dir, "python", stdin=stdin)
     r_rs = _run(reap_args, rs_dir, "rust", stdin=stdin)
     assert r_py.returncode == 0, r_py.stdout[-2000:]
