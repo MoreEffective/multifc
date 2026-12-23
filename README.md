@@ -29,6 +29,15 @@ Highlights:
 Usage, options, backend details, benchmarks and validation notes are in
 [Manual.md](Manual.md).
 
+## Testing status
+
+The program has so far been tested **only on silicon (Si) systems** (and
+only on VASP output): the 2nd-, 3rd- and 4th-order reference sets of a
+6x6x6 supercell (432 atoms) and the 2-atom Si cell in `tests/data/POSCAR`.
+Other materials, crystal symmetries and DFT codes have not been validated.
+Before relying on results for another system, check the translational sum
+rules and compare a small case against known force constants.
+
 ## Installation
 
 Requirements: **Python >= 3.9** with **numpy, scipy, spglib**, and for the
