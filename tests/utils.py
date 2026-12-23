@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+FIXTURE_POSCAR = Path(__file__).resolve().parent / "data" / "POSCAR"
 FC2_REF = REPO_ROOT / "fc2_ref"
 FC3_REF = REPO_ROOT / "fc3_ref"
 FC4_REF = REPO_ROOT / "fc4_ref"

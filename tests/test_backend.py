@@ -19,7 +19,8 @@ _PACKAGE_ROOT = str(Path(__file__).resolve().parents[1])
 sys.path.insert(0, _TESTS_DIR)
 sys.path.insert(0, _PACKAGE_ROOT)
 
-from utils import FC3_REF, PACKAGE_ENTRY, PYTHON, write_vasprun_forces  # noqa: E402
+from utils import (FIXTURE_POSCAR, PACKAGE_ENTRY, PYTHON,
+                   write_vasprun_forces)  # noqa: E402
 
 try:
     from sowreap import _core  # noqa: F401
@@ -63,15 +64,15 @@ def test_gaussian_is_bit_identical():
 
 
 def test_map_supercell_is_bit_identical():
-    if not (FC3_REF / "POSCAR").is_file():
-        pytest.skip("fc3_ref/POSCAR not available")
+    if not FIXTURE_POSCAR.is_file():
+        pytest.skip("test fixture POSCAR not available")
     import sowreap.backend as bk
     from sowreap.io_vasp import read_POSCAR
     from sowreap.structure import gen_SPOSCAR
     from sowreap.symmetry import SymmetryOperations
 
     cwd = os.getcwd()
-    os.chdir(str(FC3_REF))
+    os.chdir(str(FIXTURE_POSCAR.parent))
     try:
         poscar = read_POSCAR(".")
     finally:
@@ -99,8 +100,8 @@ def test_map_supercell_is_bit_identical():
 @pytest.mark.parametrize("order,cutoff", [(2, "1.0"), (3, "-1")])
 def test_small_system_outputs_match_python(tmp_path, order, cutoff):
     """sow files and reap output of a 2x2x2 cell, Python vs Rust."""
-    if not (FC3_REF / "POSCAR").is_file():
-        pytest.skip("fc3_ref/POSCAR not available")
+    if not FIXTURE_POSCAR.is_file():
+        pytest.skip("test fixture POSCAR not available")
     prefix = {2: "2ND", 3: "3RD", 4: "4TH"}[order]
     fcname = {2: "FORCE_CONSTANTS", 3: "FORCE_CONSTANTS_3RD",
               4: "FORCE_CONSTANTS_4TH"}[order]
@@ -108,7 +109,7 @@ def test_small_system_outputs_match_python(tmp_path, order, cutoff):
     rs_dir = tmp_path / "rs"
     py_dir.mkdir()
     rs_dir.mkdir()
-    poscar_bytes = (FC3_REF / "POSCAR").read_bytes()
+    poscar_bytes = FIXTURE_POSCAR.read_bytes()
     for d in (py_dir, rs_dir):
         (d / "POSCAR").write_bytes(poscar_bytes)
     sow_args = ["sow", "-n", str(order), "2", "2", "2", cutoff,
