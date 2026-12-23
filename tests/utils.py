@@ -1,5 +1,5 @@
 """
-Helpers shared by the tests: run ifcorder in a scratch directory and
+Helpers shared by the tests: run sowreap in a scratch directory and
 compare its output against the reference data sets fc3_ref/ and fc4_ref/.
 """
 
@@ -14,7 +14,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 FC2_REF = REPO_ROOT / "fc2_ref"
 FC3_REF = REPO_ROOT / "fc3_ref"
 FC4_REF = REPO_ROOT / "fc4_ref"
-PACKAGE_ENTRY = REPO_ROOT / "ifcorder" / "ifcorder.py"
+PACKAGE_ENTRY = REPO_ROOT / "sowreap" / "sowreap.py"
 PYTHON = sys.executable
 
 REF_DIRS = {2: FC2_REF, 3: FC3_REF, 4: FC4_REF}
@@ -24,21 +24,21 @@ def references_available(order=3):
     return REF_DIRS[order].is_dir()
 
 
-def run_ifcorder(args, workdir, stdin=None):
+def run_sowreap(args, workdir, stdin=None):
     """Run the CLI in workdir and return the completed process."""
     proc = subprocess.run([PYTHON, str(PACKAGE_ENTRY)] + args,
                           cwd=str(workdir), input=stdin,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True)
     if proc.returncode != 0:
-        raise AssertionError("ifcorder failed ({0}):\n{1}".format(
+        raise AssertionError("sowreap failed ({0}):\n{1}".format(
             proc.returncode, proc.stdout[-4000:]))
     return proc
 
 
 def run_sow(order, workdir, na=6, nb=6, nc=6, cutoff="-13", disp="0.0015",
             extra=()):
-    return run_ifcorder([
+    return run_sowreap([
         "sow", "-n", str(order), str(na), str(nb), str(nc),
         str(cutoff), "--amplitude", disp
     ] + list(extra), workdir)
@@ -46,7 +46,7 @@ def run_sow(order, workdir, na=6, nb=6, nc=6, cutoff="-13", disp="0.0015",
 
 def run_reap(order, workdir, filelist, na=6, nb=6, nc=6, cutoff="-13",
              disp="0.0015", extra=()):
-    return run_ifcorder([
+    return run_sowreap([
         "reap", "-n", str(order), str(na), str(nb), str(nc),
         str(cutoff), "--amplitude", disp
     ] + list(extra), workdir, stdin="\n".join(filelist) + "\n")
@@ -241,7 +241,7 @@ def read_phonopy_fc(path):
 def write_vasprun_forces(path, forces):
     """
     Write a minimal vasprun.xml carrying a set of forces, so that
-    ifcorder's reader can be exercised without running a DFT code.
+    sowreap's reader can be exercised without running a DFT code.
     """
     with open(path, "w") as f:
         f.write('<?xml version="1.0" encoding="ISO-8859-1"?>\n')

@@ -3,7 +3,7 @@ Reduction of the atom tuples to an irreducible set ("wedge"), generalized
 to tuples of N atoms.
 
 This replaces both Wedge classes of the original programs.  Everything
-that changes with N comes from ifcorder.order, and the two remaining
+that changes with N comes from sowreap.order, and the two remaining
 genuinely order-specific pieces are the enumeration of the tuple indices
 (generalized with itertools.product over the very same candidate lists)
 and the criterion used to decide whether some choice of periodic images

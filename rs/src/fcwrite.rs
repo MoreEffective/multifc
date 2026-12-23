@@ -1,6 +1,6 @@
 //! Formatting and writing of the force constant files.
 //!
-//! Reproduces `ifcorder.write_ifcs` byte for byte: the block geometry
+//! Reproduces `sowreap.write_ifcs` byte for byte: the block geometry
 //! (candidate tuples, the choice of periodic images, the relative
 //! vectors), the ordering of the blocks and the exact number formatting
 //! of Python (`{:>20.10e}`, `{:>20.10f}`, `{:>15.10e}`, `{:>22.15f}`).

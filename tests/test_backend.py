@@ -22,7 +22,7 @@ sys.path.insert(0, _PACKAGE_ROOT)
 from utils import FC3_REF, PACKAGE_ENTRY, PYTHON, write_vasprun_forces  # noqa: E402
 
 try:
-    from ifcorder import _core  # noqa: F401
+    from sowreap import _core  # noqa: F401
     HAVE_CORE = True
 except Exception:  # pragma: no cover - depends on the build
     HAVE_CORE = False
@@ -32,15 +32,15 @@ pytestmark = pytest.mark.skipif(not HAVE_CORE, reason="Rust extension not built"
 
 def _run(args, workdir, backend, stdin=None):
     env = dict(os.environ)
-    env["IFCORDER_BACKEND"] = backend
+    env["SOWREAP_BACKEND"] = backend
     return subprocess.run([PYTHON, PACKAGE_ENTRY] + args, cwd=str(workdir),
                           input=stdin, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True, env=env)
 
 
 def test_gaussian_is_bit_identical():
-    import ifcorder.backend as bk
-    from ifcorder.numeric import gaussian
+    import sowreap.backend as bk
+    from sowreap.numeric import gaussian
 
     rng = np.random.default_rng(11)
     core = bk._CORE
@@ -65,10 +65,10 @@ def test_gaussian_is_bit_identical():
 def test_map_supercell_is_bit_identical():
     if not (FC3_REF / "POSCAR").is_file():
         pytest.skip("fc3_ref/POSCAR not available")
-    import ifcorder.backend as bk
-    from ifcorder.io_vasp import read_POSCAR
-    from ifcorder.structure import gen_SPOSCAR
-    from ifcorder.symmetry import SymmetryOperations
+    import sowreap.backend as bk
+    from sowreap.io_vasp import read_POSCAR
+    from sowreap.structure import gen_SPOSCAR
+    from sowreap.symmetry import SymmetryOperations
 
     cwd = os.getcwd()
     os.chdir(str(FC3_REF))

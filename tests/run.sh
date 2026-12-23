@@ -1,5 +1,5 @@
 #!/bin/sh
-# Run the full validation of ifcorder against fc3_ref/ and fc4_ref/.
+# Run the full validation of sowreap against fc3_ref/ and fc4_ref/.
 #
 # The suite builds the wedges from scratch for both orders, so it takes a
 # few minutes.

@@ -3,17 +3,17 @@ requires = ["maturin>=1.5,<2.0"]
 build-backend = "maturin"
 
 [project]
-name = "ifcorder"
+name = "sowreap"
 version = "1.0"
 description = "Unified tool for computing second-, third- and fourth-order IFCs"
 requires-python = ">=3.9"
 dependencies = ["numpy", "scipy", "spglib"]
 
 [project.scripts]
-ifcorder = "ifcorder.cli:main"
+sowreap = "sowreap.cli:main"
 
 [tool.maturin]
 manifest-path = "rs/Cargo.toml"
 python-source = "."
-module-name = "ifcorder._core"
+module-name = "sowreap._core"
 features = ["pyo3/extension-module"]

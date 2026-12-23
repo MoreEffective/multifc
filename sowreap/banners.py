@@ -1,4 +1,4 @@
-#  ifcorder, help compute anharmonic IFCs from minimal sets of displacements
+#  sowreap, help compute anharmonic IFCs from minimal sets of displacements
 #
 #  Merged implementation of the thirdorder and fourthorder programs.
 #

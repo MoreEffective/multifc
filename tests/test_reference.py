@@ -1,5 +1,5 @@
 """
-Validation of ifcorder against the reference data sets fc2_ref/, fc3_ref/
+Validation of sowreap against the reference data sets fc2_ref/, fc3_ref/
 and fc4_ref/ (silicon, 6x6x6 supercell, 432 atoms).
 
 The third-order set was generated with a displacement amplitude of
@@ -37,7 +37,7 @@ sys.path.insert(0, _PACKAGE_ROOT)
 
 from utils import (FC2_REF, FC3_REF, FC4_REF, PACKAGE_ENTRY, PYTHON,
                    byte_identical, compare_poscar_dirs, read_fc,
-                   read_phonopy_fc, read_poscar_positions, run_ifcorder,
+                   read_phonopy_fc, read_poscar_positions, run_sowreap,
                    run_reap, run_sow, sum_rule_residual, vasprun_list,
                    write_vasprun_forces)  # noqa: E402
 
@@ -222,7 +222,7 @@ def sow_fc2(tmp_path_factory):
 def test_sow_second_order_sposcar_matches_phonopy(sow_fc2):
     """
     The harmonic supercell has to be phonopy's, atom for atom, so that the
-    reference force constants refer to the same atoms as ifcorder's
+    reference force constants refer to the same atoms as sowreap's
     displaced POSCAR files.
     """
     lat_gen, pos_gen = read_poscar_positions(sow_fc2 / "2ND.SPOSCAR")
@@ -248,7 +248,7 @@ def test_sow_second_order_displacement_count(sow_fc2):
 def test_reap_second_order_reproduces_phonopy(sow_fc2, tmp_path):
     """
     Turn the reference harmonic constants into forces, F = -Phi.u, for
-    every displacement ifcorder wrote, and check that reap gives Phi back.
+    every displacement sowreap wrote, and check that reap gives Phi back.
     """
     fc_ref = read_phonopy_fc(FC2_REF / "FORCE_CONSTANTS")
     lat, spos = read_poscar_positions(sow_fc2 / "2ND.SPOSCAR")
@@ -291,7 +291,7 @@ def test_reap_second_order_reproduces_phonopy(sow_fc2, tmp_path):
 def test_format_option_selects_the_backend(tmp_path):
     """
     --format defaults to vasp and may be given either before or after the
-    action.  The old spelling `ifcorder vasp sow ...`, where the code was
+    action.  The old spelling `sowreap vasp sow ...`, where the code was
     a positional argument, keeps working as well.
     """
 
@@ -300,7 +300,7 @@ def test_format_option_selects_the_backend(tmp_path):
         workdir.mkdir()
         workdir.joinpath("POSCAR").write_bytes(
             (FC3_REF / "POSCAR").read_bytes())
-        run_ifcorder(list(prefix) + ["sow", "-n", "3", "2", "2", "2", "-1"]
+        run_sowreap(list(prefix) + ["sow", "-n", "3", "2", "2", "2", "-1"]
                      + list(suffix), workdir)
         return {p.name: p.read_bytes() for p in workdir.glob("3RD*")}
 
@@ -354,7 +354,7 @@ def test_reap_checks_the_number_of_files(tmp_path):
 # order tables
 # ----------------------------------------------------------------------
 def test_order_tables_are_consistent():
-    from ifcorder.order import (GROUPING, SIGN_TABLES, PERMUTATIONS,
+    from sowreap.order import (GROUPING, SIGN_TABLES, PERMUTATIONS,
                                 displacement_slots, fd_denominator, ncomp,
                                 nruns_per_tuple)
 
@@ -378,7 +378,7 @@ def test_order_tables_are_consistent():
 
 def test_poscar_with_atom_labels_is_accepted(tmp_path):
     """The reference POSCAR carries a label column after the coordinates."""
-    from ifcorder.io_vasp import read_POSCAR
+    from sowreap.io_vasp import read_POSCAR
 
     workdir = tmp_path / "labels"
     workdir.mkdir()

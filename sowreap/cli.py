@@ -1,4 +1,4 @@
-#  ifcorder, help compute anharmonic IFCs from minimal sets of displacements
+#  sowreap, help compute anharmonic IFCs from minimal sets of displacements
 #
 #  Unified replacement for the thirdorder and fourthorder programs.
 #
@@ -16,7 +16,7 @@ from .order import SUPPORTED_ORDERS
 from .runner import run
 from .structure import H, SYMPREC
 
-PROG = "ifcorder"
+PROG = "sowreap"
 
 ACTIONS = ("sow", "reap")
 
@@ -25,16 +25,16 @@ ACTIONS = ("sow", "reap")
 SUPPORTED_FORMATS = ("vasp",)
 DEFAULT_FORMAT = "vasp"
 
-USAGE = """ifcorder sow|reap -n 2|3|4 na nb nc cutoff[nm/-integer] [--format vasp] [--grouping N]
+USAGE = """sowreap sow|reap -n 2|3|4 na nb nc cutoff[nm/-integer] [--format vasp] [--grouping N]
 
   The order of the force constants is selected with -n/--order:
 
-    ifcorder sow  -n 2 6 6 6 -13            second-order (harmonic) IFCs
-    ifcorder reap -n 2 6 6 6 -13 < filelist
-    ifcorder sow  -n 3 6 6 6 -13            third-order force constants
-    ifcorder reap -n 3 6 6 6 -13 < filelist
-    ifcorder sow  -n 4 6 6 6 -2             fourth-order force constants
-    ifcorder reap -n 4 6 6 6 -2 --grouping 2 < filelist
+    sowreap sow  -n 2 6 6 6 -13            second-order (harmonic) IFCs
+    sowreap reap -n 2 6 6 6 -13 < filelist
+    sowreap sow  -n 3 6 6 6 -13            third-order force constants
+    sowreap reap -n 3 6 6 6 -13 < filelist
+    sowreap sow  -n 4 6 6 6 -2             fourth-order force constants
+    sowreap reap -n 4 6 6 6 -2 --grouping 2 < filelist
 
   cutoff may be a distance in nm or, if negative, minus the index of the
   neighbor shell whose radius should be used automatically.
@@ -118,7 +118,7 @@ def build_parser():
 
 def normalize_argv(argv):
     """
-    Accept the legacy spelling `ifcorder vasp sow ...`, where the DFT code
+    Accept the legacy spelling `sowreap vasp sow ...`, where the DFT code
     was a positional argument, by turning it into --format.
     """
     argv = list(argv)

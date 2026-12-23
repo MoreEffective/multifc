@@ -1,4 +1,4 @@
-//! Compiled acceleration kernels for ifcorder.
+//! Compiled acceleration kernels for sowreap.
 //!
 //! The Python package keeps the command line interface, file formats and
 //! the numpy/scipy arithmetic whose exact rounding must be preserved; the
@@ -23,7 +23,7 @@ mod xml;
 use bytes::{as_bytes_f64, as_bytes_i32, f64s, i32s, i64s};
 use symmetry::{map_supercell as map_supercell_rs, mat3_from_flat};
 
-/// Specialized Gaussian elimination (`ifcorder.numeric.gaussian`).
+/// Specialized Gaussian elimination (`sowreap.numeric.gaussian`).
 ///
 /// `a` is the row-major `rows x cols` f64 buffer of the input matrix.
 /// Returns `(b_bytes, independent_bytes, n_independent)` where `b` is the
@@ -311,7 +311,7 @@ fn reconstruct_assemble<'py>(
     Ok(d)
 }
 
-/// Format and write the force constant file (`ifcorder.write_ifcs`).
+/// Format and write the force constant file (`sowreap.write_ifcs`).
 #[pyfunction]
 #[allow(clippy::too_many_arguments)]
 fn write_ifcs_file(

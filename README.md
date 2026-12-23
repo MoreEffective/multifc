@@ -1,15 +1,15 @@
-# ifcorder
+# sowreap
 
 Unified tool for computing **second-, third- and fourth-order** interatomic
 force constants (IFCs) from a minimal set of displacements.
 
-`ifcorder` merges the two earlier programs `thirdorder_vasp.py` and
+`sowreap` merges the two earlier programs `thirdorder_vasp.py` and
 `Fourthorder_vasp.py`, which were implementations of the same algorithm
 specialized for tuples of three and four atoms.  That algorithm is also
 valid for tuples of two atoms, i.e. for the harmonic constants, so the
 second order is supported as well.  Everything that is
 common is now implemented once; everything that depends on the order of
-the force constants lives in a single table, `ifcorder/order.py`.
+the force constants lives in a single table, `sowreap/order.py`.
 
 ## Installation
 
@@ -28,22 +28,22 @@ On a workstation or on a cluster that has Rust, from the repository root:
 # Python development headers, e.g. apt install build-essential python3-dev)
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
-python3 -m pip install .        # builds the extension and installs `ifcorder`
-ifcorder --version
+python3 -m pip install .        # builds the extension and installs `sowreap`
+sowreap --version
 ```
 
 `pip` fetches `maturin` itself in an isolated build environment; if you
 prefer `python3 -m pip install --no-build-isolation .`, install it first
 with `python3 -m pip install maturin`.  Run the install inside a virtual
-environment (`python3 -m venv ~/venvs/ifcorder`) if you do not want to
+environment (`python3 -m venv ~/venvs/sowreap`) if you do not want to
 touch the system Python.
 
 For development without installing, `./build_rs.sh` compiles the extension
-and places `ifcorder/_core.abi3.so` inside the package; the source tree can
+and places `sowreap/_core.abi3.so` inside the package; the source tree can
 then be run directly:
 
 ```
-python3 ifcorder.py sow -n 3 6 6 6 -13     # or: PYTHONPATH=. python3 -m ifcorder ...
+python3 sowreap.py sow -n 3 6 6 6 -13     # or: PYTHONPATH=. python3 -m sowreap ...
 ```
 
 ### 2. Prebuilt wheel for a cluster (build once, install everywhere)
@@ -55,12 +55,12 @@ the cluster and copy it over:
 ```
 # build machine, in the repository root (needs Rust; pip install maturin)
 python3 -m maturin build --release -o dist
-scp dist/ifcorder-1.0-cp39-abi3-*.whl cluster:~/
+scp dist/sowreap-1.0-cp39-abi3-*.whl cluster:~/
 
 # cluster (no compiler needed)
-python3 -m pip install --user ~/ifcorder-1.0-cp39-abi3-*.whl
+python3 -m pip install --user ~/sowreap-1.0-cp39-abi3-*.whl
 export PATH="$HOME/.local/bin:$PATH"       # pip --user installs scripts here
-ifcorder --version
+sowreap --version
 ```
 
 The wheel is abi3 (`cp39-abi3`): one build covers every Python >= 3.9, and
@@ -76,39 +76,39 @@ either export it in the job script or use a virtual environment.
 
 ```
 python3 -m pip install -r requirements.txt
-python3 ifcorder.py --help
+python3 sowreap.py --help
 ```
 
-The script `ifcorder.py` re-executes `python -m ifcorder` with the source
+The script `sowreap.py` re-executes `python -m sowreap` with the source
 directory on `PYTHONPATH`, so it works from any directory, also through a
 symbolic link placed in `~/.local/bin`.  This is the reference
 implementation: it produces the same results as the Rust backend on the
 bit-exact paths, but is 8-28x slower (114x for fourth-order `--grouping 3`).
-The command `ifcorder` from routes 1 and 2 is the same program with the
-extension compiled in; set `IFCORDER_BACKEND=python` to force this fallback
+The command `sowreap` from routes 1 and 2 is the same program with the
+extension compiled in; set `SOWREAP_BACKEND=python` to force this fallback
 even when the extension is installed.
 
 ### Verifying the installation
 
 ```
-ifcorder --version
-python3 -c "import ifcorder.backend as b; print('Rust extension active:', b.enabled())"
+sowreap --version
+python3 -c "import sowreap.backend as b; print('Rust extension active:', b.enabled())"
 
 mkdir /tmp/try && cd /tmp/try && cp <path-to>/fc3_ref/POSCAR .
-ifcorder sow -n 2 2 2 2 -2      # writes 2ND.SPOSCAR and 2ND.POSCAR.1..4
+sowreap sow -n 2 2 2 2 -2      # writes 2ND.SPOSCAR and 2ND.POSCAR.1..4
 ```
 
 For the full validation against the reference data sets run
 `python3 -m pytest tests -v -s` (needs `pip install pytest`) or
 `tests/run.sh`; the reference directories `fc3_ref/` and `fc4_ref/` must be
-next to the repository.  `IFCORDER_BACKEND=python python3 -m pytest tests`
+next to the repository.  `SOWREAP_BACKEND=python python3 -m pytest tests`
 repeats the suite on the reference implementation (about 9 minutes instead
 of 1).
 
 ## Usage
 
 ```
-ifcorder sow|reap -n 2|3|4 na nb nc cutoff[nm/-integer] [--format vasp] [--grouping N]
+sowreap sow|reap -n 2|3|4 na nb nc cutoff[nm/-integer] [--format vasp] [--grouping N]
 ```
 
 * `-n/--order 2|3|4` picks the order of the force constants (mandatory).
@@ -131,22 +131,22 @@ ifcorder sow|reap -n 2|3|4 na nb nc cutoff[nm/-integer] [--format vasp] [--group
 Examples:
 
 ```
-ifcorder sow  -n 2 6 6 6 -13            # harmonic constants, 13th neighbours
-ifcorder sow  -n 3 6 6 6 -13            # third order, 13th neighbours
-ifcorder sow  -n 4 6 6 6 -2             # fourth order, 2nd neighbours
-ifcorder sow  -n 3 6 6 6 0.999542 --amplitude 0.0015
-ifcorder --format vasp sow -n 3 6 6 6 -13     # the backend, spelled out
+sowreap sow  -n 2 6 6 6 -13            # harmonic constants, 13th neighbours
+sowreap sow  -n 3 6 6 6 -13            # third order, 13th neighbours
+sowreap sow  -n 4 6 6 6 -2             # fourth order, 2nd neighbours
+sowreap sow  -n 3 6 6 6 0.999542 --amplitude 0.0015
+sowreap --format vasp sow -n 3 6 6 6 -13     # the backend, spelled out
 
-find job* -name vasprun.xml | sort -n | ifcorder reap -n 3 6 6 6 -13
+find job* -name vasprun.xml | sort -n | sowreap reap -n 3 6 6 6 -13
 
 find job* -name vasprun.xml | sort -n > filelist
-ifcorder reap -n 3 6 6 6 -13 < filelist
+sowreap reap -n 3 6 6 6 -13 < filelist
 
 # fourth order with the original sum-rule grouping (matches the reference)
-ifcorder reap -n 4 6 6 6 -2 --grouping 2 < filelist
+sowreap reap -n 4 6 6 6 -2 --grouping 2 < filelist
 ```
 
-The older spelling `ifcorder vasp sow ...`, where the code was a
+The older spelling `sowreap vasp sow ...`, where the code was a
 positional argument, is still accepted and means the same as
 `--format vasp`.
 
@@ -160,21 +160,21 @@ ShengBTE block layout.
 
 ### Calling it from anywhere
 
-`ifcorder.py` at the top of this directory is the entry point.  It only
-re-executes the package with `python -m ifcorder`, after resolving its
+`sowreap.py` at the top of this directory is the entry point.  It only
+re-executes the package with `python -m sowreap`, after resolving its
 own **real** path, so it can be linked into any directory that is on
 `$PATH` — including links with a `.py` suffix, which would otherwise
-shadow the package (`'ifcorder' is not a package`).
+shadow the package (`'sowreap' is not a package`).
 
 ### Rust acceleration backend
 
 The numerical kernels that dominate the run time are also implemented in
-Rust and exposed as the extension module `ifcorder._core` (sources in
+Rust and exposed as the extension module `sowreap._core` (sources in
 `rs/`, built with PyO3 and maturin as an abi3 wheel for Python >= 3.9).
 When the extension can be imported it is used automatically.  Set
-`IFCORDER_BACKEND=python` to force the pure Python code (the reference
+`SOWREAP_BACKEND=python` to force the pure Python code (the reference
 implementation, also used for differential testing) or
-`IFCORDER_BACKEND=rust` to require the extension.
+`SOWREAP_BACKEND=rust` to require the extension.
 
 What runs in Rust:
 
@@ -219,17 +219,17 @@ Measured on the 6x6x6 Si reference (432 atoms, Xeon E5-2697 v2, macOS):
 
 | Old location | New location | Handling |
 | --- | --- | --- |
-| `thirdorder_common.gen_SPOSCAR`, `calc_dists`, `calc_frange` | `ifcorder/structure.py` | shared (the two versions were identical) |
+| `thirdorder_common.gen_SPOSCAR`, `calc_dists`, `calc_frange` | `sowreap/structure.py` | shared (the two versions were identical) |
 | `thirdorder_common.move_two_atoms`, `Fourthorder_common.move_three_atoms` | `structure.move_atoms(poscar, pairs)` | one function, any number of displaced atoms |
-| `thirdorder_core.SymmetryOperations`, `Fourthorder_core.SymmetryOperations` | `ifcorder/symmetry.py` | shared, spglib via its Python API |
-| `thirdorder_core.Wedge`, `Fourthorder_core.Wedge` | `ifcorder/wedge.py` | one class parameterized by the order |
-| `reconstruct_ifcs` (both) | `ifcorder/reconstruct.py` | one function parameterized by the order |
-| `gaussian` (both) | `ifcorder/numeric.py` | shared (the two copies were identical) |
-| `write_ifcs` (both) | `ifcorder/write_ifcs.py` | one function parameterized by the order |
-| `read_POSCAR`, `write_POSCAR`, `normalize_SPOSCAR`, `read_forces`, `build_unpermutation` (both) | `ifcorder/io_vasp.py` | shared |
-| the two `__main__` blocks | `ifcorder/runner.py` + `ifcorder/cli.py` | one workflow, order taken from `order.py` |
+| `thirdorder_core.SymmetryOperations`, `Fourthorder_core.SymmetryOperations` | `sowreap/symmetry.py` | shared, spglib via its Python API |
+| `thirdorder_core.Wedge`, `Fourthorder_core.Wedge` | `sowreap/wedge.py` | one class parameterized by the order |
+| `reconstruct_ifcs` (both) | `sowreap/reconstruct.py` | one function parameterized by the order |
+| `gaussian` (both) | `sowreap/numeric.py` | shared (the two copies were identical) |
+| `write_ifcs` (both) | `sowreap/write_ifcs.py` | one function parameterized by the order |
+| `read_POSCAR`, `write_POSCAR`, `normalize_SPOSCAR`, `read_forces`, `build_unpermutation` (both) | `sowreap/io_vasp.py` | shared |
+| the two `__main__` blocks | `sowreap/runner.py` + `sowreap/cli.py` | one workflow, order taken from `order.py` |
 
-Order-dependent quantities are collected in `ifcorder/order.py`:
+Order-dependent quantities are collected in `sowreap/order.py`:
 permutation tables, sign tables of the displacements, output file
 prefixes, number of runs per irreducible tuple, the finite-difference
 denominator, and the numerical format of the force constants.  Their
@@ -293,7 +293,7 @@ The cutoffs (`-13` -> 0.9995 nm and `-2` -> 0.4200 nm) were recovered
 from the number of blocks in the reference files.  The harmonic set needs
 a single displacement because the site symmetry of the displaced atom (the
 three-fold axes along `<111>`) already permutes the three Cartesian
-directions among themselves; ifcorder needs six — the three directions of
+directions among themselves; sowreap needs six — the three directions of
 the first atom and their opposites — and a cutoff wide enough (1.7 nm) to
 keep every pair.
 
@@ -310,7 +310,7 @@ Results:
 | `reap -n 4 --amplitude 0.004` (default `--grouping 3`) | complete sum rule `sum_l Phi_ijkl = 0` is enforced; differs from the reference, see below |
 
 `fc2_ref` carries no `vasprun.xml` to replay — phonopy's single
-displacement is not one of ifcorder's — so the harmonic forces are
+displacement is not one of sowreap's — so the harmonic forces are
 synthesised from the reference constants with `F = -Phi.u` and `reap` has
 to give that tensor back.  The `1e-11` reached that way is the rounding of
 the fifteen decimals the reference file stores, not a limit of the

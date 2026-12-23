@@ -1,7 +1,7 @@
 """Selection of the compiled acceleration backend.
 
 The pure Python implementation is the reference; the Rust extension is an
-optional accelerator.  Set the environment variable IFCORDER_BACKEND to
+optional accelerator.  Set the environment variable SOWREAP_BACKEND to
 ``python`` to force the pure Python path (useful for differential tests),
 ``rust`` to require the extension, or leave it at the default ``auto`` to
 use the extension whenever it can be imported.
@@ -11,7 +11,7 @@ import os
 
 __all__ = ["core", "enabled"]
 
-_MODE = os.environ.get("IFCORDER_BACKEND", "auto").strip().lower()
+_MODE = os.environ.get("SOWREAP_BACKEND", "auto").strip().lower()
 
 
 def _load():

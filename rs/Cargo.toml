@@ -1,8 +1,8 @@
 [package]
-name = "ifcorder_rs"
+name = "sowreap_rs"
 version = "0.1.0"
 edition = "2021"
-description = "Rust acceleration kernels for ifcorder"
+description = "Rust acceleration kernels for sowreap"
 
 [lib]
 name = "_core"
