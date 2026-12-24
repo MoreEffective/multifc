@@ -126,6 +126,8 @@ tests, runs without them.  See [Manual.md](Manual.md) for details.
 
 ## License
 
-GPL-3.0-or-later.  `multifc` is derived from the GPLv3+ `thirdorder` and
-`fourthorder` programs by Wu Li, Jesús Carrete, Natalio Mingo,
-Antti J. Karttunen and Genadi Naydenov; see the `LICENSE` file.
+GPL-3.0-or-later.  `multifc` is derived from the GPLv3-or-later `thirdorder`
+program (Copyright (C) 2012-2018 Wu Li, Jesús Carrete Montaña, Natalio Mingo
+Bisquert, Antti J. Karttunen and Genadi Naydenov) and the `fourthorder`
+program (Copyright (C) 2021 Zherui Han, Xiaolong Yang, Wu Li, Tianli Feng and
+Xiulin Ruan); see the `LICENSE` file.
