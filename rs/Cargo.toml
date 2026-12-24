@@ -1,8 +1,8 @@
 [package]
-name = "sowreap_rs"
+name = "multifc_rs"
 version = "0.1.0"
 edition = "2021"
-description = "Rust acceleration kernels for sowreap"
+description = "Rust acceleration kernels for multifc"
 
 [lib]
 name = "_core"

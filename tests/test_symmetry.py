@@ -23,7 +23,7 @@ _PACKAGE_ROOT = str(Path(__file__).resolve().parents[1])
 sys.path.insert(0, _TESTS_DIR)
 sys.path.insert(0, _PACKAGE_ROOT)
 
-from sowreap.symmetry import SymmetryOperations  # noqa: E402
+from multifc.symmetry import SymmetryOperations  # noqa: E402
 
 # Lattice parameter of the silicon POSCAR used in sow_test/, in angstrom.
 A_SI = 3.8668893290199686

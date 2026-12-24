@@ -23,7 +23,7 @@ from utils import (FIXTURE_POSCAR, PACKAGE_ENTRY, PYTHON,
                    write_vasprun_forces)  # noqa: E402
 
 try:
-    from sowreap import _core  # noqa: F401
+    from multifc import _core  # noqa: F401
     HAVE_CORE = True
 except Exception:  # pragma: no cover - depends on the build
     HAVE_CORE = False
@@ -33,15 +33,15 @@ pytestmark = pytest.mark.skipif(not HAVE_CORE, reason="Rust extension not built"
 
 def _run(args, workdir, backend, stdin=None):
     env = dict(os.environ)
-    env["SOWREAP_BACKEND"] = backend
+    env["MULTIFC_BACKEND"] = backend
     return subprocess.run([PYTHON, PACKAGE_ENTRY] + args, cwd=str(workdir),
                           input=stdin, stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT, text=True, env=env)
 
 
 def test_gaussian_is_bit_identical():
-    import sowreap.backend as bk
-    from sowreap.numeric import gaussian
+    import multifc.backend as bk
+    from multifc.numeric import gaussian
 
     rng = np.random.default_rng(11)
     core = bk._CORE
@@ -66,10 +66,10 @@ def test_gaussian_is_bit_identical():
 def test_map_supercell_is_bit_identical():
     if not FIXTURE_POSCAR.is_file():
         pytest.skip("test fixture POSCAR not available")
-    import sowreap.backend as bk
-    from sowreap.io_vasp import read_POSCAR
-    from sowreap.structure import gen_SPOSCAR
-    from sowreap.symmetry import SymmetryOperations
+    import multifc.backend as bk
+    from multifc.io_vasp import read_POSCAR
+    from multifc.structure import gen_SPOSCAR
+    from multifc.symmetry import SymmetryOperations
 
     cwd = os.getcwd()
     os.chdir(str(FIXTURE_POSCAR.parent))

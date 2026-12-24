@@ -1,5 +1,5 @@
 //! Reading forces from vasprun.xml files, matching the semantics of
-//! `sowreap.io_vasp.read_forces` (lxml):
+//! `multifc.io_vasp.read_forces` (lxml):
 //!
 //! * take the first direct child `<calculation>` of the root element;
 //! * inside it, the first direct child `<varray>` whose `name` attribute

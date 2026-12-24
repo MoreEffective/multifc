@@ -1,6 +1,6 @@
 """
 Mark the duplicate displacement structures of a batch produced by
-``sowreap sow``, so that only the unique ones are sent to the DFT code.
+``multifc sow``, so that only the unique ones are sent to the DFT code.
 
 A fourth-order ``sow`` run of the reference system writes 376 structures,
 but only 322 of them are distinct: different irreducible quartets, or the
@@ -11,7 +11,7 @@ such a pair buys nothing, so this module finds the pairs up front.
 Input
 -----
 A directory holding ``<PREFIX>.POSCAR.<number>`` files, as written by
-``sowreap sow``.  The numbers must be the ones ``sow`` produced, because
+``multifc sow``.  The numbers must be the ones ``sow`` produced, because
 they define the order in which ``reap`` consumes the forces.
 
 Two criteria, applied in this order
@@ -38,7 +38,7 @@ directories holding only the unique structures, and under ``dedup/``::
     dedup_groups.tsv        one row per group of equivalent structures
     dedup_unique.txt        the numbers that still need a DFT run
     dedup_filelist.txt      one line per ``sow`` number, in order, ready
-                            to be piped into ``sowreap reap``
+                            to be piped into ``multifc reap``
 
 The file list matters: ``reap`` refuses to run unless it receives exactly
 ``nruns`` names, so a skipped structure must appear in it as the job of
@@ -757,7 +757,7 @@ def write_reports(directory, items, groups, layout, counts, filelist,
                      "\n".join(filelist) + "\n")
 
     payload = {
-        "tool": "sowreap.dedup",
+        "tool": "multifc.dedup",
         "argv": list(argv),
         "order": layout.order,
         "prefix": layout.prefix,
@@ -839,7 +839,7 @@ def _collect(directory, pattern):
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="dedup_sow",
-        description="Mark the duplicate structures of an sowreap sow "
+        description="Mark the duplicate structures of an multifc sow "
                     "batch so that only the unique ones are computed.")
     parser.add_argument("--dir", default=".",
                         help="directory holding the sow output (default: .)")

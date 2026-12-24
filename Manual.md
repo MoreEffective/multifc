@@ -1,4 +1,4 @@
-# sowreap manual
+# multifc manual
 
 Detailed usage, the Rust acceleration backend, implementation notes and the
 validation against the reference data sets.  Installation is covered in
@@ -7,7 +7,7 @@ validation against the reference data sets.  Installation is covered in
 ## Usage
 
 ```
-sowreap sow|reap -n 2|3|4 na nb nc cutoff[nm/-integer] [--format vasp] [--grouping N]
+multifc sow|reap -n 2|3|4 na nb nc cutoff[nm/-integer] [--format vasp] [--grouping N]
 ```
 
 * `-n/--order 2|3|4` picks the order of the force constants (mandatory).
@@ -30,22 +30,22 @@ sowreap sow|reap -n 2|3|4 na nb nc cutoff[nm/-integer] [--format vasp] [--groupi
 Examples:
 
 ```
-sowreap sow  -n 2 6 6 6 -13            # harmonic constants, 13th neighbours
-sowreap sow  -n 3 6 6 6 -13            # third order, 13th neighbours
-sowreap sow  -n 4 6 6 6 -2             # fourth order, 2nd neighbours
-sowreap sow  -n 3 6 6 6 0.999542 --amplitude 0.0015
-sowreap --format vasp sow -n 3 6 6 6 -13     # the backend, spelled out
+multifc sow  -n 2 6 6 6 -13            # harmonic constants, 13th neighbours
+multifc sow  -n 3 6 6 6 -13            # third order, 13th neighbours
+multifc sow  -n 4 6 6 6 -2             # fourth order, 2nd neighbours
+multifc sow  -n 3 6 6 6 0.999542 --amplitude 0.0015
+multifc --format vasp sow -n 3 6 6 6 -13     # the backend, spelled out
 
-find job* -name vasprun.xml | sort -n | sowreap reap -n 3 6 6 6 -13
+find job* -name vasprun.xml | sort -n | multifc reap -n 3 6 6 6 -13
 
 find job* -name vasprun.xml | sort -n > filelist
-sowreap reap -n 3 6 6 6 -13 < filelist
+multifc reap -n 3 6 6 6 -13 < filelist
 
 # fourth order with the original sum-rule grouping (matches the reference)
-sowreap reap -n 4 6 6 6 -2 --grouping 2 < filelist
+multifc reap -n 4 6 6 6 -2 --grouping 2 < filelist
 ```
 
-The older spelling `sowreap vasp sow ...`, where the code was a
+The older spelling `multifc vasp sow ...`, where the code was a
 positional argument, is still accepted and means the same as
 `--format vasp`.
 
@@ -59,21 +59,21 @@ ShengBTE block layout.
 
 ### Calling it from anywhere
 
-`sowreap.py` at the top of this directory is the entry point.  It only
-re-executes the package with `python -m sowreap`, after resolving its
+`multifc.py` at the top of this directory is the entry point.  It only
+re-executes the package with `python -m multifc`, after resolving its
 own **real** path, so it can be linked into any directory that is on
 `$PATH` — including links with a `.py` suffix, which would otherwise
-shadow the package (`'sowreap' is not a package`).
+shadow the package (`'multifc' is not a package`).
 
 ### Rust acceleration backend
 
 The numerical kernels that dominate the run time are also implemented in
-Rust and exposed as the extension module `sowreap._core` (sources in
+Rust and exposed as the extension module `multifc._core` (sources in
 `rs/`, built with PyO3 and maturin as an abi3 wheel for Python >= 3.9).
 When the extension can be imported it is used automatically.  Set
-`SOWREAP_BACKEND=python` to force the pure Python code (the reference
+`MULTIFC_BACKEND=python` to force the pure Python code (the reference
 implementation, also used for differential testing) or
-`SOWREAP_BACKEND=rust` to require the extension.
+`MULTIFC_BACKEND=rust` to require the extension.
 
 What runs in Rust:
 
@@ -118,17 +118,17 @@ Measured on the 6x6x6 Si reference (432 atoms, Xeon E5-2697 v2, macOS):
 
 | Old location | New location | Handling |
 | --- | --- | --- |
-| `thirdorder_common.gen_SPOSCAR`, `calc_dists`, `calc_frange` | `sowreap/structure.py` | shared (the two versions were identical) |
+| `thirdorder_common.gen_SPOSCAR`, `calc_dists`, `calc_frange` | `multifc/structure.py` | shared (the two versions were identical) |
 | `thirdorder_common.move_two_atoms`, `Fourthorder_common.move_three_atoms` | `structure.move_atoms(poscar, pairs)` | one function, any number of displaced atoms |
-| `thirdorder_core.SymmetryOperations`, `Fourthorder_core.SymmetryOperations` | `sowreap/symmetry.py` | shared, spglib via its Python API |
-| `thirdorder_core.Wedge`, `Fourthorder_core.Wedge` | `sowreap/wedge.py` | one class parameterized by the order |
-| `reconstruct_ifcs` (both) | `sowreap/reconstruct.py` | one function parameterized by the order |
-| `gaussian` (both) | `sowreap/numeric.py` | shared (the two copies were identical) |
-| `write_ifcs` (both) | `sowreap/write_ifcs.py` | one function parameterized by the order |
-| `read_POSCAR`, `write_POSCAR`, `normalize_SPOSCAR`, `read_forces`, `build_unpermutation` (both) | `sowreap/io_vasp.py` | shared |
-| the two `__main__` blocks | `sowreap/runner.py` + `sowreap/cli.py` | one workflow, order taken from `order.py` |
+| `thirdorder_core.SymmetryOperations`, `Fourthorder_core.SymmetryOperations` | `multifc/symmetry.py` | shared, spglib via its Python API |
+| `thirdorder_core.Wedge`, `Fourthorder_core.Wedge` | `multifc/wedge.py` | one class parameterized by the order |
+| `reconstruct_ifcs` (both) | `multifc/reconstruct.py` | one function parameterized by the order |
+| `gaussian` (both) | `multifc/numeric.py` | shared (the two copies were identical) |
+| `write_ifcs` (both) | `multifc/write_ifcs.py` | one function parameterized by the order |
+| `read_POSCAR`, `write_POSCAR`, `normalize_SPOSCAR`, `read_forces`, `build_unpermutation` (both) | `multifc/io_vasp.py` | shared |
+| the two `__main__` blocks | `multifc/runner.py` + `multifc/cli.py` | one workflow, order taken from `order.py` |
 
-Order-dependent quantities are collected in `sowreap/order.py`:
+Order-dependent quantities are collected in `multifc/order.py`:
 permutation tables, sign tables of the displacements, output file
 prefixes, number of runs per irreducible tuple, the finite-difference
 denominator, and the numerical format of the force constants.  Their
@@ -201,7 +201,7 @@ The cutoffs (`-13` -> 0.9995 nm and `-2` -> 0.4200 nm) were recovered
 from the number of blocks in the reference files.  The harmonic set needs
 a single displacement because the site symmetry of the displaced atom (the
 three-fold axes along `<111>`) already permutes the three Cartesian
-directions among themselves; sowreap needs six — the three directions of
+directions among themselves; multifc needs six — the three directions of
 the first atom and their opposites — and a cutoff wide enough (1.7 nm) to
 keep every pair.
 
@@ -218,7 +218,7 @@ Results:
 | `reap -n 4 --amplitude 0.004` (default `--grouping 3`) | complete sum rule `sum_l Phi_ijkl = 0` is enforced; differs from the reference, see below |
 
 `fc2_ref` carries no `vasprun.xml` to replay — phonopy's single
-displacement is not one of sowreap's — so the harmonic forces are
+displacement is not one of multifc's — so the harmonic forces are
 synthesised from the reference constants with `F = -Phi.u` and `reap` has
 to give that tensor back.  The `1e-11` reached that way is the rounding of
 the fifteen decimals the reference file stores, not a limit of the

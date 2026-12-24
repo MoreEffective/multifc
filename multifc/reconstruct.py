@@ -242,7 +242,7 @@ def reconstruct_ifcs(phipart, wedge, irlist, poscar, sposcar, grouping=None):
     and the information contained in a wedge object.
 
     `grouping` is the number of leading atom indices held fixed by the
-    translational sum rule; see sowreap.order.GROUPING.  When omitted it
+    translational sum rule; see multifc.order.GROUPING.  When omitted it
     defaults to the complete rule for the order of the wedge.
     """
     n = wedge.order

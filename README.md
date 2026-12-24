@@ -1,15 +1,15 @@
-# sowreap
+# multifc
 
 Unified tool for computing **second-, third- and fourth-order** interatomic
 force constants (IFCs) from a minimal set of finite displacements.
 
-`sowreap` merges and generalizes the earlier `thirdorder_vasp.py` and
+`multifc` merges and generalizes the earlier `thirdorder_vasp.py` and
 `Fourthorder_vasp.py` programs into one order-parameterized workflow:
 
-* `sowreap sow -n 2|3|4 ...` writes a symmetry-reduced set of displaced
+* `multifc sow -n 2|3|4 ...` writes a symmetry-reduced set of displaced
   supercells (POSCAR);
 * run the DFT calculations (VASP);
-* `sowreap reap -n 2|3|4 ...` collects the forces from `vasprun.xml` and
+* `multifc reap -n 2|3|4 ...` collects the forces from `vasprun.xml` and
   reconstructs the force constants.
 
 Highlights:
@@ -54,21 +54,21 @@ From the repository root:
 # Python development headers, e.g. apt install build-essential python3-dev)
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 
-python3 -m pip install .        # builds the extension and installs `sowreap`
-sowreap --version
+python3 -m pip install .        # builds the extension and installs `multifc`
+multifc --version
 ```
 
 `pip` fetches `maturin` itself in an isolated build environment; for
 `python3 -m pip install --no-build-isolation .` install it first with
 `python3 -m pip install maturin`.  Use a virtual environment
-(`python3 -m venv ~/venvs/sowreap`) if you do not want to touch the system
+(`python3 -m venv ~/venvs/multifc`) if you do not want to touch the system
 Python.
 
 For development without installing, `./build_rs.sh` compiles the extension
-into `sowreap/_core.abi3.so`; the source tree can then be run directly:
+into `multifc/_core.abi3.so`; the source tree can then be run directly:
 
 ```
-python3 sowreap.py sow -n 3 6 6 6 -13
+python3 multifc.py sow -n 3 6 6 6 -13
 ```
 
 ### 2. Prebuilt wheel for a cluster (build once, install everywhere)
@@ -79,12 +79,12 @@ the cluster and copy it over:
 ```
 # build machine, in the repository root (needs Rust; pip install maturin)
 python3 -m maturin build --release -o dist
-scp dist/sowreap-1.0-cp39-abi3-*.whl cluster:~/
+scp dist/multifc-1.0-cp39-abi3-*.whl cluster:~/
 
 # cluster (no compiler needed)
-python3 -m pip install --user ~/sowreap-1.0-cp39-abi3-*.whl
+python3 -m pip install --user ~/multifc-1.0-cp39-abi3-*.whl
 export PATH="$HOME/.local/bin:$PATH"       # pip --user installs scripts here
-sowreap --version
+multifc --version
 ```
 
 The wheel is abi3 (`cp39-abi3`): one build covers every Python >= 3.9 and
@@ -98,24 +98,24 @@ script or use a virtual environment.
 
 ```
 python3 -m pip install -r requirements.txt
-python3 sowreap.py --help
+python3 multifc.py --help
 ```
 
-`sowreap.py` works from any directory (also via a symlink in `~/.local/bin`)
+`multifc.py` works from any directory (also via a symlink in `~/.local/bin`)
 and runs the reference implementation: same results as the Rust backend on
 all bit-exact paths, 8-28x slower (114x for fourth-order `--grouping 3`).
-Set `SOWREAP_BACKEND=python` to force the pure Python fallback even when the
-extension is installed, or `SOWREAP_BACKEND=rust` to require it.
+Set `MULTIFC_BACKEND=python` to force the pure Python fallback even when the
+extension is installed, or `MULTIFC_BACKEND=rust` to require it.
 
 ### Verifying the installation
 
 ```
-sowreap --version
-python3 -c "import sowreap.backend as b; print('Rust extension active:', b.enabled())"
+multifc --version
+python3 -c "import multifc.backend as b; print('Rust extension active:', b.enabled())"
 
 mkdir /tmp/try && cd /tmp/try
-cp <path-to>/sowreap/tests/data/POSCAR .
-sowreap sow -n 2 2 2 2 -2        # writes 2ND.SPOSCAR and 2ND.POSCAR.1..4
+cp <path-to>/multifc/tests/data/POSCAR .
+multifc sow -n 2 2 2 2 -2        # writes 2ND.SPOSCAR and 2ND.POSCAR.1..4
 ```
 
 Run the tests with `python3 -m pytest tests -v` (`pip install pytest`).
@@ -126,6 +126,6 @@ tests, runs without them.  See [Manual.md](Manual.md) for details.
 
 ## License
 
-GPL-3.0-or-later.  `sowreap` is derived from the GPLv3+ `thirdorder` and
+GPL-3.0-or-later.  `multifc` is derived from the GPLv3+ `thirdorder` and
 `fourthorder` programs by Wu Li, Jesús Carrete, Natalio Mingo,
 Antti J. Karttunen and Genadi Naydenov; see the `LICENSE` file.

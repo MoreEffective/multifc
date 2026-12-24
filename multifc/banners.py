@@ -1,4 +1,4 @@
-#  sowreap, help compute anharmonic IFCs from minimal sets of displacements
+#  multifc, help compute anharmonic IFCs from minimal sets of displacements
 #
 #  Merged implementation of the thirdorder and fourthorder programs.
 #

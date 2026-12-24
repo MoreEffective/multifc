@@ -9,5 +9,5 @@ __pycache__/
 # Rust build products and compiled extension
 rs/target/
 dist/
-sowreap/_core*.so
-sowreap/_core*.pyd
+multifc/_core*.so
+multifc/_core*.pyd

@@ -3,17 +3,17 @@ requires = ["maturin>=1.5,<2.0"]
 build-backend = "maturin"
 
 [project]
-name = "sowreap"
+name = "multifc"
 version = "1.0"
 description = "Unified tool for computing second-, third- and fourth-order IFCs"
 requires-python = ">=3.9"
 dependencies = ["numpy", "scipy", "spglib"]
 
 [project.scripts]
-sowreap = "sowreap.cli:main"
+multifc = "multifc.cli:main"
 
 [tool.maturin]
 manifest-path = "rs/Cargo.toml"
 python-source = "."
-module-name = "sowreap._core"
+module-name = "multifc._core"
 features = ["pyo3/extension-module"]

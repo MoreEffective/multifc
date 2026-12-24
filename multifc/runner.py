@@ -3,7 +3,7 @@ The sow/reap workflow, written once for both orders.
 
 In the original programs this sequence was duplicated in
 thirdorder_vasp.py and Fourthorder_vasp.py with only the order-specific
-parts changed; here every such quantity comes from sowreap.order.
+parts changed; here every such quantity comes from multifc.order.
 """
 
 import os.path
@@ -54,7 +54,7 @@ def run(order, action, na, nb, nc, cutoff, disp=H, symprec=SYMPREC,
     om.check_order(order)
     action = str(action)
     if action not in ("sow", "reap"):
-        sys.exit("Usage: sowreap sow|reap -n 3|4 na nb nc "
+        sys.exit("Usage: multifc sow|reap -n 3|4 na nb nc "
                  "cutoff[nm/-integer]")
     if fmt != "vasp":
         sys.exit("Error: the {0} backend is not implemented "

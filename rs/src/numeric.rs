@@ -1,14 +1,14 @@
 //! Numeric helpers: the specialized Gaussian elimination used by the
 //! wedge reduction, plus index arithmetic on the supercell.
 //!
-//! The elimination reproduces `sowreap.numeric.gaussian` operation by
+//! The elimination reproduces `multifc.numeric.gaussian` operation by
 //! operation (same pivoting, same loops, IEEE f64 without contraction), so
 //! the returned basis and transformation matrices are bit-for-bit equal to
 //! the pure Python implementation.
 
 use crate::tables::EPS;
 
-/// `sowreap.numeric.ind2id`: merge cell + species indices into a
+/// `multifc.numeric.ind2id`: merge cell + species indices into a
 /// supercell index.
 #[inline]
 pub fn ind2id(icell: [i32; 3], ispecies: i32, ngrid: [i32; 3], nspecies: i32) -> i32 {
@@ -90,7 +90,7 @@ pub fn gaussian(a: &mut [f64], row: usize, col: usize) -> (Vec<f64>, Vec<i32>) {
     (b, independent)
 }
 
-/// `sowreap.numeric.id2ind`: map each supercell index to (cell, species).
+/// `multifc.numeric.id2ind`: map each supercell index to (cell, species).
 /// Returns `(icell, ispecies)` with `icell` stored as `[i0, i1, i2]` per
 /// atom, i.e. the transpose of the Python `(3, ntot)` array.
 pub fn id2ind(ngrid: [i32; 3], nspecies: i32) -> (Vec<[i32; 3]>, Vec<i32>) {

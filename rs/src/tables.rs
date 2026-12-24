@@ -1,4 +1,4 @@
-//! Order-dependent tables, copied verbatim from `sowreap/order.py`.
+//! Order-dependent tables, copied verbatim from `multifc/order.py`.
 //!
 //! Their orderings are part of the definition of the file numbering and of
 //! the block ordering of the output files and must never be "tidied up".

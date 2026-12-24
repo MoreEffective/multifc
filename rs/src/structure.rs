@@ -1,6 +1,6 @@
 //! Structural helpers: the automatic cutoff radius.
 
-/// `sowreap.structure.calc_frange` in Rust.  Returns `(frange, warned)`.
+/// `multifc.structure.calc_frange` in Rust.  Returns `(frange, warned)`.
 pub fn calc_frange(natoms: usize, ntot: usize, dmin: &[f64], n: usize) -> (f64, bool) {
     let mut tonth: Vec<f64> = Vec::with_capacity(natoms);
     let mut warned = false;

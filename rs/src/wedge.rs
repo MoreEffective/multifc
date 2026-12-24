@@ -1,6 +1,6 @@
 //! Reduction of atom tuples to the irreducible set ("wedge").
 //!
-//! This is a faithful port of `sowreap.wedge.Wedge._reduce` and
+//! This is a faithful port of `multifc.wedge.Wedge._reduce` and
 //! `build_list`: the enumeration order, the orbit construction, the order-4
 //! range criterion (including its historical quirk) and the Gaussian
 //! elimination are identical to the Python implementation, so every
